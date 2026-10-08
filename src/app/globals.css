@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --color-marino: #0e2a5c;     /* texto y marca (letras del logo) */
+  --color-marino-suave: #3d5279;
+  --color-agua: #1d6fbf;       /* acciones */
+  --color-agua-oscuro: #155896;
+  --color-celeste: #e8f3fb;    /* superficies */
+  --color-celeste-borde: #c9e1f3;
+  --color-hoja: #3c8d3a;       /* confirmaciones */
+  --color-aviso: #fff4d6;
+  --color-aviso-texto: #6b4e00;
+  --color-error: #a3261b;
+  --color-error-fondo: #fdecea;
+
+  --font-display: "Zilla Slab", Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    color: var(--color-marino);
+    background: #fff;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.55;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-agua);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .contenedor { width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 1rem; }
+  @media (min-width: 640px) { .contenedor { padding-inline: 1.5rem; } }
+
+  .boton {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 2.75rem; padding: .625rem 1.125rem; border-radius: .5rem;
+    font-weight: 600; text-decoration: none; cursor: pointer;
+  }
+  .boton-primario { background: var(--color-agua); color: #fff; }
+  .boton-primario:hover { background: var(--color-agua-oscuro); }
+  .boton-primario:disabled { opacity: .6; cursor: not-allowed; }
+  .boton-secundario { background: #fff; color: var(--color-marino); border: 1.5px solid var(--color-celeste-borde); }
+  .boton-secundario:hover { border-color: var(--color-agua); }
+  .boton-whatsapp { background: #fff; color: #116d3b; border: 1.5px solid #9fd7b5; }
+  .boton-whatsapp:hover { border-color: #116d3b; }
+
+  .campo {
+    width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border-radius: .5rem;
+    border: 1.5px solid var(--color-celeste-borde); background: #fff; color: var(--color-marino);
+  }
+  .campo:focus { border-color: var(--color-agua); outline: none; box-shadow: 0 0 0 3px #1d6fbf33; }
+
+  /* Ticket tipo guía de despacho: borde perforado en el corte */
+  .ticket { background: #fff; border: 1.5px solid var(--color-celeste-borde); border-radius: .75rem; }
+  .ticket-corte {
+    height: 0; border-top: 2px dashed var(--color-celeste-borde); position: relative; margin-inline: -1.5px;
+  }
+  .ticket-corte::before, .ticket-corte::after {
+    content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--color-celeste); border: 1.5px solid var(--color-celeste-borde);
+  }
+  .ticket-corte::before { left: -10px; clip-path: inset(0 0 0 50%); }
+  .ticket-corte::after { right: -10px; clip-path: inset(0 50% 0 0); }
+
+  .prosa p + p { margin-top: .75rem; }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "rios-de-manantiales",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sitio comercial, portal de clientes, panel administrativo y agente de cotizaciones de Agua Purificada Ríos de Manantiales SpA",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:test": "bash supabase/tests/run-local.sh"
+  },
+  "dependencies": {
+    "@fontsource/zilla-slab": "^5.3.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "@tailwindcss/postcss": "^4.3.3",
+    "next": "^16.4.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwindcss": "^4.3.3",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^8.3.3",
+    "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=20.19.0 <21 || >=22.12.0"
+  }
+}
