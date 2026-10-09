@@ -3,6 +3,7 @@ import "@fontsource/zilla-slab/500.css";
 import "@fontsource/zilla-slab/700.css";
 import "./globals.css";
 import { obtenerFuente } from "@/lib/datos/fuente";
+import { categoriasConPrecioDemo } from "@/lib/datos/publico";
 import { Encabezado } from "@/components/Encabezado";
 import { Pie } from "@/components/Pie";
 import { AvisoDemo } from "@/components/AvisoDemo";
@@ -21,14 +22,15 @@ export const viewport: Viewport = { themeColor: "#0e2a5c", width: "device-width"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const fuente = obtenerFuente();
-  const empresa = await fuente.empresa();
+  const [empresa, productos] = await Promise.all([fuente.empresa(), fuente.productos()]);
+  const preciosPendientes = categoriasConPrecioDemo(productos.filter((p) => p.activo));
   return (
     <html lang="es-CL">
       <body className="min-h-dvh">
         <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
           Saltar al contenido
         </a>
-        {fuente.modo === "demo" && <AvisoDemo />}
+        {fuente.modo === "demo" && <AvisoDemo preciosPendientes={preciosPendientes} />}
         <Encabezado empresa={empresa} />
         <main id="contenido">{children}</main>
         <Pie empresa={empresa} />

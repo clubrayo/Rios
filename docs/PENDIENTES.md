@@ -19,7 +19,8 @@
 
 | Dato | Estado actual en el sistema | Dónde se cambia |
 |---|---|---|
-| Precios netos de cada formato | **DEMO** (marcados `es_precio_demo`) | Panel › Productos |
+| Precios de bidones | ✅ **REALES**: 20 L $2.650 neto, 10 L $1.900 neto (08-10-2026) | Panel › Productos |
+| Precios de dispensadores | **DEMO** (marcados `es_precio_demo`) | Panel › Productos |
 | Días de reparto (¿sábados?) | **DEMO**: lunes a viernes (el cotizador rechaza sábados y domingos) | Panel › Reglas |
 | Feriados sin reparto | Vacío | Panel › Reglas |
 | Descuentos por volumen | Sin descuentos | Panel › Descuentos |
@@ -31,7 +32,7 @@
 | Certificaciones (resolución sanitaria, análisis) | No se publica ninguna | Entregar antecedentes |
 | Logo en alta resolución (PNG transparente o SVG) | Se usa un recorte circular de la imagen recibida (`public/logo.png`) | Entregar archivo |
 
-Antes de atender clientes reales: cargar precios reales y poner `permitir_precios_demo = false`.
+Antes de atender clientes reales: cargar los precios reales de los dispensadores y poner `permitir_precios_demo = false`.
 Con eso el motor rechaza cualquier producto que aún tenga precio de demostración.
 
 ## Integraciones y credenciales

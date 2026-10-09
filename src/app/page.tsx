@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { obtenerFuente } from "@/lib/datos/fuente";
-import { catalogoPublico } from "@/lib/datos/publico";
+import { catalogoPublico, categoriasConPrecioDemo } from "@/lib/datos/publico";
 import { clp } from "@/lib/formato";
 import { CotizadorRapido } from "@/components/cotizador/CotizadorRapido";
 
@@ -30,6 +30,7 @@ export default async function Inicio() {
   const { productos, comunas } = await catalogoPublico(fuente);
   const bidones = productos.filter((p) => p.categoria === "bidon");
   const dispensadores = productos.filter((p) => p.categoria === "dispensador");
+  const pendientes = categoriasConPrecioDemo(productos);
 
   return (
     <>
@@ -92,7 +93,11 @@ export default async function Inicio() {
               </ul>
             </div>
           </div>
-          <p className="mt-6 text-sm text-aviso-texto">Precios de demostración. Serán reemplazados por los precios vigentes.</p>
+          {pendientes && (
+            <p className="mt-6 text-sm text-aviso-texto">
+              Los precios de {pendientes} son de demostración y serán reemplazados por los vigentes.
+            </p>
+          )}
         </div>
       </section>
 

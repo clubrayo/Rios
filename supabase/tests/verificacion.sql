@@ -58,7 +58,9 @@ set client_min_messages = notice;
 -- 1. Integridad (como superusuario)
 -- =====================================================================
 select pg_temp.esperar((select count(*) from cobertura_comunas) = 52, 'semilla: 52 comunas de la RM con cobertura');
-select pg_temp.esperar((select bool_and(es_precio_demo) from productos), 'semilla: todos los precios están marcados como demo');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20' and not es_precio_demo) = 2650, 'semilla: bidón 20 L con precio real $2.650 neto');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-10' and not es_precio_demo) = 1900, 'semilla: bidón 10 L con precio real $1.900 neto');
+select pg_temp.esperar((select bool_and(es_precio_demo) from productos where categoria = 'dispensador'), 'semilla: precios de dispensadores siguen marcados como demo');
 select pg_temp.esperar((select count(*) from historial_precios) = 6, 'historial de precios registrado al crear productos');
 select pg_temp.esperar((select folio from cotizaciones where id = 'c0000000-0000-0000-0000-00000000000a') ~ '^COT-\d{4}-\d{6}$', 'folio de cotización con formato COT-AAAA-NNNNNN');
 
@@ -166,13 +168,13 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1
 select pg_temp.esperar((select count(*) from empresas) = 2, 'finanzas ve todas las empresas');
 update productos set precio_neto = 3000 where sku = 'BID-20';
 reset role;
-select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2500, 'finanzas no puede cambiar precios (solo admin)');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2650, 'finanzas no puede cambiar precios (solo admin)');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000ad', false);
-update productos set precio_neto = 2600, es_precio_demo = false where sku = 'BID-20';
+update productos set precio_neto = 2700 where sku = 'BID-20';
 reset role;
-select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2600, 'admin puede cambiar precios');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2700, 'admin puede cambiar precios');
 select pg_temp.esperar((select count(*) from historial_precios hp join productos p on p.id = hp.producto_id
   where p.sku = 'BID-20' and hp.cambiado_por = '00000000-0000-0000-0000-0000000000ad') = 1, 'el cambio de precio queda en el historial con su autor');
 

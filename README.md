@@ -18,7 +18,7 @@ npm run dev          # http://localhost:3000
 Verificaciones:
 
 ```bash
-npm test             # 53 pruebas: motor, RUT, cotizador, datos DEMO, formato
+npm test             # 55 pruebas: motor, RUT, cotizador, datos DEMO, formato
 npm run typecheck
 npm run build        # compilación de producción
 npm start            # sirve la compilación en http://localhost:3000
@@ -46,6 +46,7 @@ docs/                   arquitectura, dependencias, pendientes
 | | |
 |---|---|
 | ✅ Funciona y está probado | Sitio en celular y escritorio, cotizador con IVA, cobertura de 52 comunas, 24 h de anticipación, horario 08–17, vigencia 15 días, rechazo de campos manipulados, límite de solicitudes, enlaces de WhatsApp |
-| ⚠️ Datos de demostración | Precios de todos los productos, días de reparto (lunes a viernes) |
+| ✅ Precios reales | Bidón 20 L $2.650 + IVA, bidón 10 L $1.900 + IVA |
+| ⚠️ Datos de demostración | Precios de dispensadores, días de reparto (lunes a viernes) |
 | ⚠️ Sin validar en tu entorno | Migraciones de base de datos (probadas solo en Postgres local) |
 | ❌ No operativo | Asistente con IA, portal de clientes, facturación electrónica, guardado de cotizaciones con folio, PDF y correo |

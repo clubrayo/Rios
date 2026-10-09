@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COBERTURAS_DEMO, EMPRESA_DEMO, PRODUCTOS_DEMO, REGLAS_DEMO } from "@/lib/datos/demo";
 import { validarRut } from "@/lib/chile/rut";
+import { categoriasConPrecioDemo } from "@/lib/datos/publico";
 
 /** Los datos DEMO del sitio deben coincidir con supabase/seed.sql para que el paso a la base no cambie precios ni reglas. */
 const seed = readFileSync(new URL("../supabase/seed.sql", import.meta.url), "utf8");
@@ -35,7 +36,16 @@ describe("datos DEMO coherentes con supabase/seed.sql", () => {
     });
   });
 
-  it("todos los precios están marcados como demostración", () => {
-    expect(PRODUCTOS_DEMO.every((p) => p.esPrecioDemo)).toBe(true);
+  it("bidones con precio real; dispensadores siguen como demostración", () => {
+    const precio = (id: string) => PRODUCTOS_DEMO.find((p) => p.id === id);
+    expect(precio("bid-20")).toMatchObject({ precioNeto: 2650, esPrecioDemo: false });
+    expect(precio("bid-10")).toMatchObject({ precioNeto: 1900, esPrecioDemo: false });
+    expect(PRODUCTOS_DEMO.filter((p) => p.categoria === "dispensador").every((p) => p.esPrecioDemo)).toBe(true);
+  });
+
+  it("los avisos nombran solo las categorías con precio de demostración", () => {
+    expect(categoriasConPrecioDemo(PRODUCTOS_DEMO)).toBe("los dispensadores");
+    expect(categoriasConPrecioDemo(PRODUCTOS_DEMO.map((p) => ({ ...p, esPrecioDemo: false })))).toBeNull();
+    expect(categoriasConPrecioDemo(PRODUCTOS_DEMO.map((p) => ({ ...p, esPrecioDemo: true })))).toBe("los bidones y los dispensadores");
   });
 });

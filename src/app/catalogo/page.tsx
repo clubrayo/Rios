@@ -3,6 +3,7 @@ import Link from "next/link";
 import { obtenerFuente } from "@/lib/datos/fuente";
 import { clp } from "@/lib/formato";
 import type { ProductoCatalogo } from "@/lib/datos/tipos";
+import { categoriasConPrecioDemo } from "@/lib/datos/publico";
 
 export const metadata: Metadata = { title: "Catálogo", description: "Bidones de 20 y 10 litros y dispensadores para empresas." };
 
@@ -25,6 +26,7 @@ function Producto({ p }: { p: ProductoCatalogo }) {
 
 export default async function Catalogo() {
   const productos = (await obtenerFuente().productos()).filter((p) => p.activo);
+  const pendientes = categoriasConPrecioDemo(productos);
   const grupos = [
     { titulo: "Bidones", lista: productos.filter((p) => p.categoria === "bidon") },
     { titulo: "Dispensadores", lista: productos.filter((p) => p.categoria !== "bidon") },
@@ -35,9 +37,11 @@ export default async function Catalogo() {
       <p className="mt-3 max-w-2xl text-lg text-marino-suave">
         Todos los precios son netos; al cotizar se agrega el IVA de 19 %. El despacho no tiene costo en la Región Metropolitana.
       </p>
-      <p className="mt-4 max-w-2xl rounded-lg bg-aviso px-4 py-3 text-sm text-aviso-texto">
-        Los precios publicados son de demostración y todavía no corresponden a los vigentes.
-      </p>
+      {pendientes && (
+        <p className="mt-4 max-w-2xl rounded-lg bg-aviso px-4 py-3 text-sm text-aviso-texto">
+          Los precios de {pendientes} son de demostración y todavía no corresponden a los vigentes. Están marcados con la etiqueta “demo”.
+        </p>
+      )}
       {grupos.map((g) => (
         <section key={g.titulo} className="mt-12" aria-labelledby={`g-${g.titulo}`}>
           <h2 id={`g-${g.titulo}`} className="border-b-2 border-agua pb-2 text-3xl font-bold">{g.titulo}</h2>

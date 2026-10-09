@@ -27,6 +27,7 @@ export function CotizadorRapido({ bidones, comunas }: { bidones: ProductoPublico
 
   const r = estado.fase === "listo" ? estado.respuesta : estado.fase === "cargando" ? estado.anterior : undefined;
   const c = r?.ok ? r.cotizacion : null;
+  const esDemo = bidones.find((b) => b.id === productoId)?.esPrecioDemo ?? false;
   const enlaceCompleto = `/cotizar?${new URLSearchParams({ [productoId]: String(cantidad), comuna }).toString()}`;
 
   return (
@@ -88,7 +89,7 @@ export function CotizadorRapido({ bidones, comunas }: { bidones: ProductoPublico
           <p className="text-sm text-marino-suave">Calculando…</p>
         )}
         <Link href={enlaceCompleto} className="boton boton-primario mt-4 w-full">Agregar dispensadores y cotizar</Link>
-        <p className="mt-2 text-center text-xs text-marino-suave">Precios de demostración</p>
+        {esDemo && <p className="mt-2 text-center text-xs text-marino-suave">Precio de demostración</p>}
       </div>
     </div>
   );

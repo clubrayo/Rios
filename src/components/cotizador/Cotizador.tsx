@@ -165,7 +165,10 @@ export function Cotizador({ productos, comunas, whatsapp, inicial }: Props) {
           <div className="ticket overflow-hidden">
             <div className="bg-celeste px-5 py-4 sm:px-6">
               <p className="font-display text-xl font-bold">Cotización simulada</p>
-              <p className="text-sm text-marino-suave">Modo demostración: sin folio ni validez comercial. Precios de prueba.</p>
+              <p className="text-sm text-marino-suave">
+                Modo demostración: sin folio ni validez comercial.
+                {respuesta.cotizacion.usaDatosDemo && " Incluye precios de demostración."}
+              </p>
             </div>
             <ResumenCotizacion c={respuesta.cotizacion} />
             <div className="border-t border-celeste-borde px-5 py-4 sm:px-6">

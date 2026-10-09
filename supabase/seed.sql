@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Semilla inicial
 -- DATOS REALES: entregados por la empresa el 07-10-2026.
+-- PRECIOS REALES: bidones 20 L ($2.650 neto) y 10 L ($1.900 neto), informados el 08-10-2026.
 -- DATOS DEMO:   marcados con es_precio_demo = true. Deben reemplazarse
 --               desde el panel antes de cotizar a clientes reales.
 -- =====================================================================
@@ -47,11 +48,11 @@ insert into cobertura_comunas (comuna, costo_despacho_neto) values
   ('María Pinto',0),('San Pedro',0),('Talagante',0),('El Monte',0),('Isla de Maipo',0),
   ('Padre Hurtado',0),('Peñaflor',0);
 
--- ---------- Catálogo: formatos REALES, precios DEMO ----------
+-- ---------- Catálogo: formatos REALES; precios de bidones REALES, de dispensadores DEMO ----------
 -- Stock: la empresa informó stock permanente => controla_stock = false.
 insert into productos (sku, nombre, categoria, descripcion, precio_neto, es_precio_demo, controla_stock, orden) values
-  ('BID-20',     'Bidón 20 litros',                        'bidon',       'Agua purificada en bidón de 20 L.',              2500,   true, false, 10),
-  ('BID-10',     'Bidón 10 litros',                        'bidon',       'Agua purificada en bidón de 10 L.',              1800,   true, false, 20),
+  ('BID-20',     'Bidón 20 litros',                        'bidon',       'Agua purificada en bidón de 20 L.',              2650,   false, false, 10),
+  ('BID-10',     'Bidón 10 litros',                        'bidon',       'Agua purificada en bidón de 10 L.',              1900,   false, false, 20),
   ('DIS-SOB',    'Dispensador de sobremesa',               'dispensador', 'Dispensador para mesón o escritorio.',           25000,  true, false, 30),
   ('DIS-PED-CO', 'Dispensador pedestal con compresor',     'dispensador', 'Dispensador de pie con enfriamiento por compresor.', 120000, true, false, 40),
   ('DIS-PED-TV', 'Dispensador pedestal termo ventilador',  'dispensador', 'Dispensador de pie con sistema termo ventilador.', 85000,  true, false, 50),

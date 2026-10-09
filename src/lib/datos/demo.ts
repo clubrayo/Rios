@@ -3,7 +3,8 @@
  *
  * - Datos de la empresa, formatos, cobertura, IVA, vigencia, anticipación,
  *   horario y medios de pago: REALES, entregados por la empresa (07-10-2026).
- * - Precios: DEMOSTRACIÓN (esPrecioDemo = true). No son precios vigentes.
+ * - Precios de bidones 20 L y 10 L: REALES (informados el 08-10-2026).
+ * - Precios de dispensadores: DEMOSTRACIÓN (esPrecioDemo = true). No son precios vigentes.
  * - Días de reparto lunes a viernes: DEMOSTRACIÓN, por confirmar.
  *
  * Debe mantenerse igual a supabase/seed.sql (lo verifica tests/demo.test.ts).
@@ -51,13 +52,14 @@ const p = (
   precioNeto: number,
   descripcion: string,
   usoSugerido: string,
+  esPrecioDemo = true,
 ): ProductoCatalogo => ({
   id,
   sku,
   nombre,
   categoria,
   precioNeto,
-  esPrecioDemo: true,
+  esPrecioDemo,
   activo: true,
   controlaStock: false,
   stockDisponible: 0,
@@ -66,10 +68,12 @@ const p = (
 });
 
 export const PRODUCTOS_DEMO: ProductoCatalogo[] = [
-  p("bid-20", "BID-20", "Bidón 20 litros", "bidon", 2500,
-    "Agua purificada en bidón de 20 L.", "Oficinas, salas de espera y equipos de trabajo."),
-  p("bid-10", "BID-10", "Bidón 10 litros", "bidon", 1800,
-    "Agua purificada en bidón de 10 L, más fácil de levantar y cambiar.", "Espacios pequeños o donde se prefiere un formato liviano."),
+  // Precios reales informados por la empresa el 08-10-2026 (neto, + IVA).
+  p("bid-20", "BID-20", "Bidón 20 litros", "bidon", 2650,
+    "Agua purificada en bidón de 20 L.", "Oficinas, salas de espera y equipos de trabajo.", false),
+  p("bid-10", "BID-10", "Bidón 10 litros", "bidon", 1900,
+    "Agua purificada en bidón de 10 L, más fácil de levantar y cambiar.", "Espacios pequeños o donde se prefiere un formato liviano.", false),
+  // Precios de DEMOSTRACIÓN, pendientes de confirmar.
   p("dis-sob", "DIS-SOB", "Dispensador de sobremesa", "dispensador", 25000,
     "Dispensador para mesón o escritorio.", "Recepciones, cocinas y oficinas con poco espacio."),
   p("dis-ped-co", "DIS-PED-CO", "Dispensador pedestal con compresor", "dispensador", 120000,
