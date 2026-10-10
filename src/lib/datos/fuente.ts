@@ -1,14 +1,14 @@
 import { fuenteDemo } from "./demo";
+import { fuenteSupabase } from "./supabase";
 import type { FuenteDatos } from "./tipos";
 
 /**
- * Devuelve la fuente de datos según MODO_DATOS.
- * Hoy solo existe "demo" (valor por defecto). Cualquier otro valor falla de
- * forma explícita para no aparentar una conexión que todavía no existe.
+ * Devuelve la fuente de datos del sitio público según MODO_DATOS:
+ * - "demo" (por defecto): datos incluidos en el código, sin credenciales.
+ * - "supabase": catálogo, cobertura y reglas desde la base de datos.
  */
 export function obtenerFuente(modo = process.env.MODO_DATOS ?? "demo"): FuenteDatos {
   if (modo === "demo") return fuenteDemo;
-  throw new Error(
-    `MODO_DATOS="${modo}" aún no está disponible. Usa MODO_DATOS=demo hasta validar la base de datos (ver docs/PENDIENTES.md).`,
-  );
+  if (modo === "supabase") return fuenteSupabase();
+  throw new Error(`MODO_DATOS="${modo}" no es válido. Usa "demo" o "supabase".`);
 }

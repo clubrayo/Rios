@@ -124,8 +124,9 @@ describe("fuente de datos", () => {
   it("por defecto usa DEMO", () => {
     expect(obtenerFuente("demo").modo).toBe("demo");
   });
-  it("no aparenta una conexión a base de datos que no existe", () => {
-    expect(() => obtenerFuente("supabase")).toThrow(/aún no está disponible/);
+  it("el modo supabase exige credenciales y no cae en silencio a datos DEMO", () => {
+    expect(() => obtenerFuente("supabase")).toThrow(/requiere NEXT_PUBLIC_SUPABASE_URL/);
+    expect(() => obtenerFuente("otro")).toThrow(/no es válido/);
   });
 });
 

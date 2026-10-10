@@ -11,7 +11,8 @@ PORT="${PORT:-54329}"
 RUN_AS=""
 if [ "$(id -u)" = "0" ]; then RUN_AS="runuser -u postgres --"; chown postgres "$DATA"; fi
 
-$RUN_AS initdb -D "$DATA" -U postgres -A trust >/dev/null
+# UTF-8 como Supabase (necesario para tildes y ñ en la búsqueda)
+$RUN_AS initdb -D "$DATA" -U postgres -A trust -E UTF8 --locale=C.UTF-8 >/dev/null
 $RUN_AS pg_ctl -D "$DATA" -o "-p $PORT -k /tmp" -l "$DATA/log" start >/dev/null
 trap '$RUN_AS pg_ctl -D "$DATA" stop -m fast >/dev/null; rm -rf "$DATA"' EXIT
 

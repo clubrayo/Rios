@@ -32,7 +32,7 @@ export default async function Contacto() {
           <h2 className="text-2xl font-bold">Datos de la empresa</h2>
           <dl className="mt-3 space-y-2">
             <div><dt className="text-sm text-marino-suave">Razón social</dt><dd>{e.razonSocial}</dd></div>
-            <div><dt className="text-sm text-marino-suave">Dirección</dt><dd>{e.direccion}, {e.comuna}</dd></div>
+            <div><dt className="text-sm text-marino-suave">Dirección</dt><dd>{[e.direccion, e.comuna].filter(Boolean).join(", ")}</dd></div>
             <div><dt className="text-sm text-marino-suave">Entregas</dt><dd>Entre 08:00 y 17:00 horas, con 24 horas de anticipación</dd></div>
           </dl>
         </div>

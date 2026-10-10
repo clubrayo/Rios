@@ -34,7 +34,7 @@ export function Encabezado({ empresa }: { empresa: DatosEmpresa }) {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <Link href="/portal" className="boton boton-secundario">Portal clientes</Link>
+          <Link href="/ingresar" className="boton boton-secundario">Ingresar</Link>
           <a href={enlaceWhatsApp(empresa.whatsapp)} className="boton boton-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
 
@@ -50,7 +50,7 @@ export function Encabezado({ empresa }: { empresa: DatosEmpresa }) {
                   <Link href={n.href} className="block rounded-md px-3 py-2.5 hover:bg-celeste">{n.texto}</Link>
                 </li>
               ))}
-              <li><Link href="/portal" className="block rounded-md px-3 py-2.5 hover:bg-celeste">Portal clientes</Link></li>
+              <li><Link href="/ingresar" className="block rounded-md px-3 py-2.5 hover:bg-celeste">Ingresar o registrarse</Link></li>
               <li>
                 <a href={enlaceWhatsApp(empresa.whatsapp)} className="block rounded-md px-3 py-2.5 font-semibold text-[#116d3b] hover:bg-celeste" target="_blank" rel="noopener noreferrer">
                   Escribir por WhatsApp

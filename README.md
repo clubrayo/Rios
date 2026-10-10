@@ -3,12 +3,14 @@
 Sitio comercial, portal de clientes, panel administrativo y agente de cotizaciones de
 **AGUA PURIFICADA RIOS DE MANANTIALES SPA** (RUT 77.169.576-0).
 
-**Estado: Etapa 2.** Sitio responsive y cotizador conectado al motor, en **modo DEMO** (sin credenciales externas).
-El asistente con IA, el portal de clientes y la facturación **aún no están operativos**. Ver `docs/PENDIENTES.md`.
+**Estado: Etapa 3.** Sitio público con cotizador referencial, cuentas de clientes y **portal privado de Mauricio** con
+directorio de clientes y cotizaciones formales en PDF. El portal requiere Supabase (ver `docs/PORTAL.md`).
+El asistente con IA y la facturación electrónica **aún no están operativos**. Ver `docs/PENDIENTES.md`.
 
 ## Puesta en marcha
 
-Requisitos: Node 20.19+ o 22.12+ (recomendado 22 o 24 LTS). No se necesita `.env.local` para el modo DEMO.
+Requisitos: Node 20.19+ o 22.12+ (recomendado 22 o 24 LTS). Sin `.env.local` el sitio funciona en modo DEMO;
+para cuentas y portal, configura Supabase y la cuenta de Mauricio según `docs/PORTAL.md`.
 
 ```bash
 npm ci
@@ -18,11 +20,12 @@ npm run dev          # http://localhost:3000
 Verificaciones:
 
 ```bash
-npm test             # 55 pruebas: motor, RUT, cotizador, datos DEMO, formato
+npm test             # pruebas: motor, RUT, cotizador, cotización formal, PDF, acceso, correo
 npm run typecheck
 npm run build        # compilación de producción
 npm start            # sirve la compilación en http://localhost:3000
-npm run db:test      # opcional: migraciones en un Postgres local (requiere PostgreSQL 15+)
+npm run db:test      # opcional: migraciones + RLS en un Postgres local (requiere PostgreSQL 15+)
+npm run e2e          # opcional (Linux/WSL): pila Supabase local + app; ver supabase/e2e/README.md
 ```
 
 Para agregar paquetes usa npm 11 (`npx npm@11 install <paquete>`); ver `docs/DEPENDENCIAS.md`.
@@ -30,11 +33,19 @@ Para agregar paquetes usa npm 11 (`npx npm@11 install <paquete>`); ver `docs/DEP
 ## Estructura
 
 ```
-src/app/                páginas (inicio, catálogo, cotizar, cobertura, preguntas, contacto, portal) y API
-src/components/         encabezado, pie, aviso DEMO, burbuja de ayuda, cotizadores
+src/app/(sitio)/        sitio público, ingreso, registro y cuenta del cliente
+src/app/portal/         portal privado del propietario
+src/app/api/            API pública, de cuenta y del portal (protegida)
+src/proxy.ts            renovación de sesión y redirección al ingreso
+src/components/         sitio, cotizadores, cuenta y portal
+src/lib/auth/           decisión de acceso y guardias de servidor
+src/lib/portal/         acceso a datos del portal y servicio de cotizaciones
+src/lib/cotizacion-formal/  esquema del borrador, cálculo con el motor, datos faltantes, copia inmutable
+src/lib/pdf/            generación del PDF de cotización
+src/lib/correo/         proveedor de correo configurable (Resend)
 src/lib/pricing/        motor determinista de cotizaciones (Etapa 1)
 src/lib/cotizador/      validación de entrada y conexión del sitio con el motor
-src/lib/datos/          origen de datos: hoy solo DEMO
+src/lib/datos/          origen de datos del sitio público: DEMO o Supabase
 src/lib/chile/          RUT, comunas de la RM, fechas en hora de Chile
 supabase/               migraciones, semilla y verificación de base de datos
 tests/                  pruebas
@@ -48,5 +59,7 @@ docs/                   arquitectura, dependencias, pendientes
 | ✅ Funciona y está probado | Sitio en celular y escritorio, cotizador con IVA, cobertura de 52 comunas, 24 h de anticipación, horario 08–17, vigencia 15 días, rechazo de campos manipulados, límite de solicitudes, enlaces de WhatsApp |
 | ✅ Precios reales | Bidón 20 L $2.650 + IVA, bidón 10 L $1.900 + IVA |
 | ⚠️ Datos de demostración | Precios de dispensadores, días de reparto (lunes a viernes) |
-| ⚠️ Sin validar en tu entorno | Migraciones de base de datos (probadas solo en Postgres local) |
-| ❌ No operativo | Asistente con IA, portal de clientes, facturación electrónica, guardado de cotizaciones con folio, PDF y correo |
+| ✅ Funciona y está probado (Supabase local) | Registro e ingreso, portal exclusivo del propietario, directorio con búsqueda por RUT, contactos sin cuenta, cotizaciones con folio, PDF, revisiones, historial |
+| ⚠️ Sin validar en tu entorno | Migraciones en tu proyecto Supabase (probadas con Postgres, Supabase Auth y PostgREST locales) |
+| 🔌 Requiere configuración | Supabase y cuenta de Mauricio; correo (Resend) opcional |
+| ❌ No operativo | Asistente con IA, adjuntar automáticamente por WhatsApp (API de WhatsApp Business), facturación electrónica |

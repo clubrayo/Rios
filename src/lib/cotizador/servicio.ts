@@ -42,7 +42,7 @@ export type SolicitudPublica = z.infer<typeof esquemaSolicitudPublica>;
 export type CotizacionPublica = Omit<Cotizacion, "reglasAplicadas">;
 
 export type RespuestaCotizador =
-  | { ok: true; modo: "demo"; cotizacion: CotizacionPublica }
+  | { ok: true; modo: FuenteDatos["modo"]; cotizacion: CotizacionPublica }
   | { ok: false; tipo: "entrada_invalida"; errores: { campo: string; mensaje: string }[] }
   | { ok: false; tipo: "regla_comercial"; errores: ErrorCotizacion[] };
 

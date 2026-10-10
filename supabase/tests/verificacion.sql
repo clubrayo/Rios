@@ -22,12 +22,15 @@ insert into miembros_empresa values
   ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b', 'titular', now());
 insert into notas_empresa (empresa_id, nota) values ('aaaaaaaa-0000-0000-0000-000000000001', 'nota interna');
 
-insert into cotizaciones (id, folio, empresa_id, comuna, fecha_entrega, ventana_entrega,
-  subtotal_neto, descuento_neto, despacho_neto, neto_afecto, tasa_iva, iva, total,
-  condicion_pago, fecha_emision, valida_hasta, reglas_aplicadas, solicitud, estado, creada_por)
-select ('c0000000-0000-0000-0000-00000000000' || x)::uuid, siguiente_folio_cotizacion(), e, 'Santiago', '2026-10-08', '08:00 a 17:00',
-  25000, 0, 0, 25000, 0.19, 4750, 29750, 'contado', '2026-10-07', '2026-10-22', '{}', '{}', 'enviada', 'agente'
+-- Cotizaciones emitidas de prueba (como superusuario, sin pasar por la API)
+insert into cotizaciones (id, empresa_id, borrador)
+select ('c0000000-0000-0000-0000-00000000000' || x)::uuid, e, '{"comuna":"Santiago"}'
 from (values ('a', 'aaaaaaaa-0000-0000-0000-000000000001'::uuid), ('b', 'bbbbbbbb-0000-0000-0000-000000000002'::uuid)) v(x, e);
+select set_config('rios.emitiendo', 'si', false);
+update cotizaciones set folio = siguiente_folio_cotizacion(), estado = 'emitida', snapshot = '{}',
+  subtotal_neto = 25000, descuento_neto = 0, despacho_neto = 0, neto_afecto = 25000, tasa_iva = 0.19, iva = 4750, total = 29750,
+  fecha_emision = '2026-10-07', valida_hasta = '2026-10-22', emitida_en = now();
+select set_config('rios.emitiendo', '', false);
 
 insert into pedidos (id, empresa_id, cotizacion_id, idempotency_key, comuna, direccion_texto, fecha_entrega,
   subtotal_neto, descuento_neto, despacho_neto, neto_afecto, tasa_iva, iva, total, condicion_pago, condiciones, creado_por)
@@ -75,14 +78,12 @@ select pg_temp.falla($$insert into pedidos (empresa_id, cotizacion_id, idempoten
   '2026-10-08', 1, 0, 0, 1, 0.19, 0, 1, 'x', '{}', 'x')$$,
   'una cotización no puede generar dos pedidos');
 select pg_temp.falla($$update cotizaciones set total = total + 1 where id = 'c0000000-0000-0000-0000-00000000000a'$$,
+  'los montos de una cotización emitida no se pueden modificar');
+select pg_temp.falla($$insert into cotizaciones (empresa_id, borrador, estado) values ('aaaaaaaa-0000-0000-0000-000000000001', '{}', 'emitida')$$,
+  'no se puede crear una cotización directamente como emitida');
+select pg_temp.falla($$insert into cotizaciones (empresa_id, borrador, subtotal_neto, descuento_neto, despacho_neto, neto_afecto, tasa_iva, iva, total)
+  values ('aaaaaaaa-0000-0000-0000-000000000001', '{}', 100, 0, 0, 100, 0.19, 19, 999)$$,
   'total incoherente con neto + IVA es rechazado');
-select pg_temp.falla($$insert into cotizaciones (folio, version, empresa_id, comuna, fecha_entrega, ventana_entrega,
-  subtotal_neto, descuento_neto, despacho_neto, neto_afecto, tasa_iva, iva, total, condicion_pago, fecha_emision, valida_hasta,
-  reglas_aplicadas, solicitud, estado, creada_por)
-  select folio, 2, empresa_id, comuna, fecha_entrega, ventana_entrega, subtotal_neto, descuento_neto, despacho_neto, neto_afecto,
-  tasa_iva, iva, total, condicion_pago, fecha_emision, valida_hasta, '{}', '{}', 'enviada', 'agente'
-  from cotizaciones where id = 'c0000000-0000-0000-0000-00000000000a'$$,
-  'no pueden coexistir dos versiones vigentes del mismo folio');
 
 -- Facturación
 select pg_temp.falla($$insert into facturas (empresa_id, pedido_id, neto, iva, total, estado, origen, idempotency_key)
@@ -123,7 +124,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a
 
 select pg_temp.esperar((select count(*) from empresas) = 1, 'cliente A ve solo su empresa');
 select pg_temp.esperar((select count(*) from empresas where rut = '76000002-7') = 0, 'cliente A no ve la empresa B buscándola por RUT');
-select pg_temp.esperar((select count(*) from cotizaciones) = 1, 'cliente A ve solo su cotización');
+select pg_temp.esperar((select count(*) from cotizaciones) = 0, 'cliente A no ve cotizaciones (gestión exclusiva del propietario)');
 select pg_temp.esperar((select count(*) from cotizaciones where id = 'c0000000-0000-0000-0000-00000000000b') = 0, 'cliente A no puede leer la cotización de B por id');
 select pg_temp.esperar((select count(*) from pedidos) = 1, 'cliente A ve solo sus pedidos');
 select pg_temp.esperar((select count(*) from notas_empresa) = 0, 'cliente A no ve notas internas');
@@ -132,8 +133,11 @@ select pg_temp.esperar((select count(*) from productos) = 6, 'catálogo visible 
 
 update empresas set credito_autorizado = true where id = 'aaaaaaaa-0000-0000-0000-000000000001';
 select pg_temp.esperar((select not credito_autorizado from empresas), 'cliente A no puede autorizarse crédito');
-update cotizaciones set total = 1, neto_afecto = 1, subtotal_neto = 1, iva = 0 where true;
-select pg_temp.esperar((select total from cotizaciones) = 29750, 'cliente A no puede modificar montos de su cotización');
+update cotizaciones set estado = 'aceptada' where true;
+reset role;
+select pg_temp.esperar((select bool_and(estado = 'emitida') from cotizaciones), 'cliente A no puede cambiar el estado de cotizaciones');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 update pedidos set estado_pago = 'pagado' where true;
 select pg_temp.esperar((select estado_pago from pedidos) = 'pendiente', 'cliente A no puede marcar su pedido como pagado');
 update productos set precio_neto = 1 where true;
@@ -177,5 +181,7 @@ reset role;
 select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2700, 'admin puede cambiar precios');
 select pg_temp.esperar((select count(*) from historial_precios hp join productos p on p.id = hp.producto_id
   where p.sku = 'BID-20' and hp.cambiado_por = '00000000-0000-0000-0000-0000000000ad') = 1, 'el cambio de precio queda en el historial con su autor');
+
+\ir verificacion_portal.sql
 
 \echo '=== TODAS LAS VERIFICACIONES DE BASE DE DATOS PASARON ==='

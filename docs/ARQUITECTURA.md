@@ -57,7 +57,8 @@ El crédito a 30 días se lee de la ficha de la empresa (`empresas.credito_autor
 1. **Base** — arquitectura, modelo de datos, seguridad, motor de precios y pruebas. ✅
 2. **Sitio público y cotizador DEMO** — inicio, catálogo, cotizador conectado al motor, cobertura, preguntas frecuentes, contacto y WhatsApp. ✅
 3. Agente de cotizaciones con herramientas, PDF y envío por correo.
-4. Portal de clientes (login, cotizaciones, aceptación, pedidos, facturas, saldos).
+3b. **Portal privado del propietario y cotizaciones formales** — Supabase Auth, RLS, directorio, PDF, revisiones. ✅ (ver docs/PORTAL.md)
+4. Portal de clientes (cotizaciones, aceptación, pedidos, facturas, saldos).
 5. Panel administrativo (catálogo, reglas, clientes, pagos, toma de conversaciones, indicadores).
 6. Facturación: carga manual de documentos reales y luego integración con el proveedor.
 

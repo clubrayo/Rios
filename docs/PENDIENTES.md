@@ -1,17 +1,20 @@
 # Datos e integraciones pendientes
 
-## Estado de cada parte (Etapa 2)
+## Estado de cada parte (Etapa 3)
 
 | Parte | Estado |
 |---|---|
 | Sitio público y cotizador | ✅ Funciona en modo DEMO, sin credenciales |
 | Motor de cotizaciones | ✅ Funciona y está probado |
-| Base de datos (migraciones) | ⚠️ Probada en Postgres local; **falta validarla en el entorno de la empresa / Supabase** |
+| Base de datos (migraciones) | ⚠️ Probada en Postgres local y con Supabase Auth + PostgREST locales; **falta aplicarla en el proyecto Supabase de la empresa** |
+| Portal privado de Mauricio | ✅ Implementado y probado. Requiere Supabase y asignar el rol (docs/PORTAL.md) |
+| Cuentas de clientes y solicitudes formales | ✅ Implementado y probado. Requiere Supabase |
+| Cotizaciones formales con folio, PDF, revisiones e historial | ✅ Implementado y probado |
+| Envío por correo | ⚙️ Implementado con Resend; falta cuenta, dominio verificado y clave |
+| Adjuntar PDF automáticamente en WhatsApp | ❌ Requiere API de WhatsApp Business. Hoy: compartir desde el celular o descargar y adjuntar |
+| Correo de Mauricio para su cuenta | ❓ **Por confirmar** (¿mrios@riosdemanantiales.cl?) |
 | Asistente de cotización con IA | ❌ No implementado. La burbuja del sitio lo informa y ofrece cotizador y WhatsApp |
-| Portal de clientes | ❌ No implementado. La página `/portal` lo informa |
 | Facturación electrónica | ❌ No implementada. El sitio no la ofrece como servicio en línea |
-| Guardado de cotizaciones, folio y PDF | ❌ Requiere base de datos. En DEMO la cotización es una simulación |
-| Envío por correo | ❌ Requiere proveedor de correo |
 | WhatsApp | ✅ Enlaces wa.me al +56 9 8500 6457 (sin integración de API) |
 
 
@@ -30,6 +33,7 @@
 | Redacción exacta de la dirección ("Burras") | "Manantiales 6083, Quinta Normal, Santiago" | Panel › Empresa |
 | Límites del agente (unidades y monto sobre los que deriva a una persona) | 500 unidades por línea / $3.000.000 neto | Panel › Reglas |
 | Certificaciones (resolución sanitaria, análisis) | No se publica ninguna | Entregar antecedentes |
+| Datos bancarios para la cotización | No configurados: el PDF no los muestra | Portal › Configuración |
 | Logo en alta resolución (PNG transparente o SVG) | Se usa un recorte circular de la imagen recibida (`public/logo.png`) | Entregar archivo |
 
 Antes de atender clientes reales: cargar los precios reales de los dispensadores y poner `permitir_precios_demo = false`.

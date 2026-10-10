@@ -19,3 +19,9 @@ export function telefonoChile(t: string): string {
   const m = d.match(/^56(9)(\d{4})(\d{4})$/);
   return m ? `+56 ${m[1]} ${m[2]} ${m[3]}` : t;
 }
+
+/** "2026-10-09" => "9 de octubre de 2026" */
+export function fechaConAnio(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  return `${d} de ${MESES[m - 1]} de ${y}`;
+}

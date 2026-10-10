@@ -21,7 +21,7 @@ export function Pie({ empresa }: { empresa: DatosEmpresa }) {
             {empresa.correosVentas.map((c) => (
               <li key={c}><a href={`mailto:${c}`} className="hover:underline">{c}</a></li>
             ))}
-            <li>{empresa.direccion}, {empresa.comuna}</li>
+            <li>{[empresa.direccion, empresa.comuna].filter(Boolean).join(", ")}</li>
             <li>Entregas entre 08:00 y 17:00 horas</li>
           </ul>
         </div>
@@ -31,7 +31,7 @@ export function Pie({ empresa }: { empresa: DatosEmpresa }) {
             {NAVEGACION.map((n) => (
               <li key={n.href}><Link href={n.href} className="hover:underline">{n.texto}</Link></li>
             ))}
-            <li><Link href="/portal" className="hover:underline">Portal clientes</Link></li>
+            <li><Link href="/ingresar" className="hover:underline">Ingresar o registrarse</Link></li>
           </ul>
         </nav>
       </div>

@@ -1,21 +1,44 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import { paginaPropietario } from "@/lib/auth/servidor";
+import { listarCotizaciones, listarSolicitudes, listarVinculos } from "@/lib/portal/repo";
+import { Buscador } from "@/components/portal/FilaCliente";
+import { TablaCotizaciones } from "@/components/portal/TablaCotizaciones";
+import { Titulo } from "@/components/portal/ui";
 
-export const metadata: Metadata = { title: "Portal de clientes" };
-
-export default function Portal() {
+export default async function InicioPortal() {
+  const a = await paginaPropietario("/portal");
+  if ("noConfigurado" in a) return null;
+  await a.supabase.rpc("marcar_cotizaciones_vencidas");
+  const [recientes, solicitudes, vinculos] = await Promise.all([
+    listarCotizaciones(a.supabase, { limite: 200 }),
+    listarSolicitudes(a.supabase, "pendiente"),
+    listarVinculos(a.supabase),
+  ]);
+  const cuenta = (e: string) => recientes.filter((c) => c.estado === e).length;
+  const indicadores = [
+    { texto: "Borradores", n: cuenta("borrador"), href: "/portal/cotizaciones?estado=borrador" },
+    { texto: "Emitidas sin enviar", n: cuenta("emitida"), href: "/portal/cotizaciones?estado=emitida" },
+    { texto: "Enviadas sin respuesta", n: cuenta("enviada"), href: "/portal/cotizaciones?estado=enviada" },
+    { texto: "Solicitudes web y vínculos", n: solicitudes.length + vinculos.length, href: "/portal/solicitudes" },
+  ];
   return (
-    <div className="contenedor max-w-2xl py-16">
-      <h1 className="text-4xl font-bold sm:text-5xl">Portal de clientes</h1>
-      <p className="mt-4 text-lg text-marino-suave">
-        El portal está en desarrollo y todavía no permite ingresar. Cuando esté disponible podrás revisar las cotizaciones,
-        los pedidos, las entregas y los documentos de tu empresa.
-      </p>
-      <p className="mt-4 text-lg text-marino-suave">Mientras tanto, cotiza en el sitio y confirma tu pedido con nuestro equipo.</p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/cotizar" className="boton boton-primario">Cotizar pedido</Link>
-        <Link href="/contacto" className="boton boton-secundario">Contactar a ventas</Link>
-      </div>
-    </div>
+    <>
+      <Titulo accion={<Link href="/portal/clientes/nuevo" className="boton boton-primario">Nuevo contacto</Link>}>Hola, Mauricio</Titulo>
+      <Buscador q="" />
+      <ul className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {indicadores.map((i) => (
+          <li key={i.texto}>
+            <Link href={i.href} className="block rounded-xl border border-celeste-borde bg-white p-4 hover:border-agua">
+              <span className="font-display text-3xl font-bold tabular-nums">{i.n}</span>
+              <span className="block text-sm text-marino-suave">{i.texto}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <section className="mt-10" aria-labelledby="recientes">
+        <h2 id="recientes" className="mb-3 text-2xl font-bold">Últimas cotizaciones</h2>
+        <TablaCotizaciones filas={recientes.slice(0, 10)} />
+      </section>
+    </>
   );
 }

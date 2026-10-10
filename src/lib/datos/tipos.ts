@@ -19,13 +19,9 @@ export interface ProductoCatalogo extends Producto {
   usoSugerido: string;
 }
 
-/**
- * Origen de los datos comerciales. Hoy existe solo la implementación DEMO,
- * que no requiere credenciales. La implementación con Supabase se agregará
- * cuando la base esté validada en el entorno de la empresa.
- */
+/** Origen de los datos comerciales del sitio público: DEMO (sin credenciales) o Supabase. */
 export interface FuenteDatos {
-  modo: "demo";
+  modo: "demo" | "supabase";
   empresa(): Promise<DatosEmpresa>;
   reglas(): Promise<ReglasComerciales>;
   productos(): Promise<ProductoCatalogo[]>;

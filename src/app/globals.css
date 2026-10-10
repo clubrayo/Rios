@@ -53,7 +53,7 @@
   }
   .boton-primario { background: var(--color-agua); color: #fff; }
   .boton-primario:hover { background: var(--color-agua-oscuro); }
-  .boton-primario:disabled { opacity: .6; cursor: not-allowed; }
+  .boton:disabled, .boton[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
   .boton-secundario { background: #fff; color: var(--color-marino); border: 1.5px solid var(--color-celeste-borde); }
   .boton-secundario:hover { border-color: var(--color-agua); }
   .boton-whatsapp { background: #fff; color: #116d3b; border: 1.5px solid #9fd7b5; }

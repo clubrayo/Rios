@@ -9,6 +9,7 @@ import type { ProductoPublico } from "./tipos";
 import { useCotizacion } from "./useCotizacion";
 import { ResumenCotizacion } from "./ResumenCotizacion";
 import { ErroresCotizacion } from "./ErroresCotizacion";
+import { SolicitarFormal } from "./SolicitarFormal";
 
 const FRECUENCIAS: { valor: SolicitudPublica["frecuencia"]; texto: string }[] = [
   { valor: "puntual", texto: "Compra puntual" },
@@ -53,6 +54,7 @@ export function Cotizador({ productos, comunas, whatsapp, inicial }: Props) {
   const [primeraFecha, setPrimeraFecha] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const { estado, solicitar } = useCotizacion();
+  const [ultima, setUltima] = useState<SolicitudPublica | null>(null);
   const resultadoRef = useRef<HTMLElement>(null);
 
   // En celular el resultado queda bajo el formulario: lo llevamos a la vista al recibirlo.
@@ -83,7 +85,9 @@ export function Cotizador({ productos, comunas, whatsapp, inicial }: Props) {
     if (lineas.length === 0) return setAviso("Agrega al menos un producto.");
     if (!comuna) return setAviso("Elige la comuna de despacho.");
     setAviso(null);
-    void solicitar({ comuna, lineas, frecuencia, fechaEntrega: fecha || null });
+    const s: SolicitudPublica = { comuna, lineas, frecuencia, fechaEntrega: fecha || null };
+    setUltima(s);
+    void solicitar(s);
   }
 
   const respuesta = estado.fase === "listo" ? estado.respuesta : null;
@@ -164,14 +168,15 @@ export function Cotizador({ productos, comunas, whatsapp, inicial }: Props) {
         {respuesta?.ok && (
           <div className="ticket overflow-hidden">
             <div className="bg-celeste px-5 py-4 sm:px-6">
-              <p className="font-display text-xl font-bold">Cotización simulada</p>
+              <p className="font-display text-xl font-bold">Cotización referencial</p>
               <p className="text-sm text-marino-suave">
-                Modo demostración: sin folio ni validez comercial.
+                Sin folio ni validez comercial. Para recibir una cotización formal en PDF, solicítala con tu cuenta.
                 {respuesta.cotizacion.usaDatosDemo && " Incluye precios de demostración."}
               </p>
             </div>
             <ResumenCotizacion c={respuesta.cotizacion} />
-            <div className="border-t border-celeste-borde px-5 py-4 sm:px-6">
+            <div className="space-y-3 border-t border-celeste-borde px-5 py-4 sm:px-6">
+              {ultima && <SolicitarFormal solicitud={ultima} />}
               <a href={enlaceWhatsApp(whatsapp, mensajeWhatsApp(respuesta.cotizacion, clp))} className="boton boton-whatsapp w-full" target="_blank" rel="noopener noreferrer">
                 Enviar este pedido por WhatsApp
               </a>
