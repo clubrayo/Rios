@@ -48,9 +48,9 @@ describe("cálculo de cotización formal con el motor existente", () => {
   it("usa precios de catálogo y calcula neto, IVA y total", () => {
     const r = calcularFormal(borrador({ lineas: [{ productoId: "bid-20", cantidad: 10 }], comuna: "Ñuñoa" }), ctx, { paraEmitir: true });
     if (!r.ok || !("cotizacion" in r)) throw new Error(JSON.stringify(r));
-    expect(r.cotizacion.netoAfecto).toBe(26_500);
-    expect(r.cotizacion.iva).toBe(5_035);
-    expect(r.cotizacion.total).toBe(31_535);
+    expect(r.cotizacion.netoAfecto).toBe(25_000);
+    expect(r.cotizacion.iva).toBe(4_750);
+    expect(r.cotizacion.total).toBe(29_750);
     expect(r.cotizacion.validaHasta).toBe("2026-10-24");
   });
 
@@ -90,10 +90,10 @@ describe("cálculo de cotización formal con el motor existente", () => {
   });
 
   it("el crédito a 30 días lo decide el propietario y se puede reemplazar el texto de pago", () => {
-    const r = calcularFormal(borrador({ lineas: [{ productoId: "bid-10", cantidad: 5 }], comuna: "Maipú", credito: true }), ctx, { paraEmitir: true });
+    const r = calcularFormal(borrador({ lineas: [{ productoId: "bid-10", cantidad: 10 }], comuna: "Maipú", credito: true }), ctx, { paraEmitir: true });
     if (!r.ok || !("cotizacion" in r)) throw new Error();
     expect(r.cotizacion.condicionPago).toContain("30 días");
-    const r2 = calcularFormal(borrador({ lineas: [{ productoId: "bid-10", cantidad: 5 }], comuna: "Maipú", condicionPago: "50 % al confirmar y 50 % contra entrega" }), ctx, { paraEmitir: true });
+    const r2 = calcularFormal(borrador({ lineas: [{ productoId: "bid-10", cantidad: 10 }], comuna: "Maipú", condicionPago: "50 % al confirmar y 50 % contra entrega" }), ctx, { paraEmitir: true });
     if (!r2.ok || !("cotizacion" in r2)) throw new Error();
     expect(r2.cotizacion.condicionPago).toBe("50 % al confirmar y 50 % contra entrega");
   });
@@ -170,8 +170,8 @@ describe("PDF de cotización", () => {
       "COTIZACIÓN", "N° COT-2026-000123", "Revisión 2",
       "AGUA PURIFICADA RIOS DE MANANTIALES SPA", "RUT 77.169.576-0",
       "OFICINAS ÑUÑOA LIMITADA", "76.000.001-9", "Av. Irarrázaval 1234, oficina 5",
-      "Bidón 20 litros", "$2.500", "5 %", "$95.000", "Bidón 10 litros", "$13.300",
-      "Subtotal neto", "Descuentos", "IVA 19 %", "$128.877", AVISO_NO_FACTURA,
+      "Bidón 20 litros", "$2.500", "5 %", "$95.000", "Bidón 10 litros", "$11.200",
+      "Subtotal neto", "Descuentos", "IVA 19 %", "$126.378", AVISO_NO_FACTURA,
       "Entrega por acceso de proveedores. Llamar 15 minutos antes.",
     ]) {
       expect(todo).toContain(t);

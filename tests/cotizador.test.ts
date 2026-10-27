@@ -22,22 +22,32 @@ describe("cotizador público conectado al motor", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.modo).toBe("demo");
-    expect(r.cotizacion.lineas[0]!.precioUnitarioNeto).toBe(2_650); // precio real
-    expect(r.cotizacion.netoAfecto).toBe(26_500);
-    expect(r.cotizacion.iva).toBe(5_035);
-    expect(r.cotizacion.total).toBe(31_535);
+    expect(r.cotizacion.lineas[0]!.precioUnitarioNeto).toBe(2_500); // precio real para empresas (26-10-2026)
+    expect(r.cotizacion.netoAfecto).toBe(25_000);
+    expect(r.cotizacion.iva).toBe(4_750);
+    expect(r.cotizacion.total).toBe(29_750);
     expect(r.cotizacion.despachoNeto).toBe(0);
     expect(r.cotizacion.fechaEntrega).toBe("2026-10-08");
     expect(r.cotizacion.usaDatosDemo).toBe(false); // solo bidones: precios reales
   });
 
   it("cotiza bidones de 10 L con su precio real", async () => {
-    const r = await cotizarPublico({ ...base, lineas: [{ productoId: "bid-10", cantidad: 7 }] }, fuenteDemo, AHORA);
+    const r = await cotizarPublico({ ...base, lineas: [{ productoId: "bid-10", cantidad: 10 }] }, fuenteDemo, AHORA);
     if (!r.ok) throw new Error();
-    expect(r.cotizacion.lineas[0]!.precioUnitarioNeto).toBe(1_900);
-    expect(r.cotizacion.netoAfecto).toBe(13_300);
-    expect(r.cotizacion.iva).toBe(2_527);
-    expect(r.cotizacion.total).toBe(15_827);
+    expect(r.cotizacion.lineas[0]!.precioUnitarioNeto).toBe(1_600);
+    expect(r.cotizacion.netoAfecto).toBe(16_000);
+    expect(r.cotizacion.iva).toBe(3_040);
+    expect(r.cotizacion.total).toBe(19_040);
+  });
+
+  it("pedido mínimo de empresas: 10 bidones de cualquier formato (los dispensadores no suman)", async () => {
+    const poco = await cotizarPublico({ ...base, lineas: [{ productoId: "bid-10", cantidad: 9 }] }, fuenteDemo, AHORA);
+    expect(poco.ok).toBe(false);
+    expect(JSON.stringify(poco)).toContain("El pedido mínimo es de 10 bidones (de cualquier formato).");
+    const mixto = await cotizarPublico({ ...base, lineas: [{ productoId: "bid-20", cantidad: 6 }, { productoId: "bid-10", cantidad: 4 }] }, fuenteDemo, AHORA);
+    expect(mixto.ok).toBe(true);
+    const conDispensador = await cotizarPublico({ ...base, lineas: [{ productoId: "bid-20", cantidad: 9 }, { productoId: "dis-sob", cantidad: 1 }] }, fuenteDemo, AHORA);
+    expect(conDispensador.ok).toBe(false);
   });
 
   it("cotiza varios productos y suma bien", async () => {
@@ -47,7 +57,7 @@ describe("cotizador público conectado al motor", () => {
       AHORA,
     );
     if (!r.ok) throw new Error(JSON.stringify(r));
-    expect(r.cotizacion.netoAfecto).toBe(20 * 2650 + 2 * 120_000);
+    expect(r.cotizacion.netoAfecto).toBe(20 * 2500 + 2 * 120_000);
     expect(r.cotizacion.usaDatosDemo).toBe(true); // incluye un dispensador con precio demo
     expect(r.cotizacion.total).toBe(r.cotizacion.netoAfecto + Math.round(r.cotizacion.netoAfecto * 0.19));
   });
@@ -116,7 +126,7 @@ describe("cotizador público conectado al motor", () => {
     productos[0]!.precioNeto = 1;
     const r = await cotizarPublico(base, fuenteDemo, AHORA);
     if (!r.ok) throw new Error();
-    expect(r.cotizacion.lineas[0]!.precioUnitarioNeto).toBe(2650);
+    expect(r.cotizacion.lineas[0]!.precioUnitarioNeto).toBe(2500);
   });
 });
 
@@ -153,7 +163,7 @@ describe("formato y enlaces", () => {
     if (!r.ok) throw new Error();
     const m = mensajeWhatsApp(r.cotizacion, clp);
     expect(m).toContain("10 × Bidón 20 litros");
-    expect(m).toContain("$31.535");
+    expect(m).toContain("$29.750");
     expect(enlaceWhatsApp("56985006457", m)).toMatch(/^https:\/\/wa\.me\/56985006457\?text=Hola%2C/);
   });
 });

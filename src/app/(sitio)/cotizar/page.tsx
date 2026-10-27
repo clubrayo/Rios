@@ -22,7 +22,7 @@ export default async function Cotizar({ searchParams }: { searchParams: Promise<
     <div className="contenedor py-12">
       <h1 className="text-4xl font-bold sm:text-5xl">Cotiza tu pedido</h1>
       <p className="mt-3 max-w-2xl text-lg text-marino-suave">
-        El total lo calcula nuestro sistema con los precios y condiciones vigentes. Despacho sin costo en la Región Metropolitana.
+        El total lo calcula nuestro sistema con los precios y condiciones vigentes. Despacho sin costo en las comunas que atendemos.
       </p>
       <div className="mt-10">
         <Cotizador productos={productos} comunas={comunas} whatsapp={empresa.whatsapp} inicial={{ cantidades, comuna }} />

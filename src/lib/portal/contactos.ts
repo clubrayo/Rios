@@ -14,9 +14,8 @@ const textoOpcional = (max: number) =>
  * basta con un nombre o una razón social. El RUT es opcional, pero si se
  * informa debe ser válido y se guarda normalizado (77169576-0).
  */
-export const esquemaContacto = z
-  .object({
-    tipo: z.enum(["empresa", "persona"]).default("empresa"),
+const camposContacto = z.object({
+    tipo: z.enum(["empresa", "persona"]),
     canal_origen: z.enum(["whatsapp", "correo", "telefono", "web"]),
     razon_social: textoOpcional(160),
     nombre_fantasia: textoOpcional(160),
@@ -31,14 +30,21 @@ export const esquemaContacto = z
     telefono: textoOpcional(30),
     direccion: textoOpcional(200),
     comuna: textoOpcional(60),
-  })
+  });
+
+export const esquemaContacto = camposContacto
+  .extend({ tipo: camposContacto.shape.tipo.default("empresa") })
   .strict()
   .refine((c) => c.razon_social || c.nombre_contacto, { message: "Indica al menos un nombre o una razón social.", path: ["nombre_contacto"] });
 
 export type DatosContacto = z.infer<typeof esquemaContacto>;
 
-/** Para editar: mismos campos, el canal de origen no cambia. */
-export const esquemaContactoEdicion = esquemaContacto.innerType().omit({ canal_origen: true }).partial().strict();
+/**
+ * Para editar: mismos campos, el canal de origen no cambia. Se arma desde los campos SIN
+ * valor por defecto: con Zod 4 un default dentro de un campo opcional se aplicaría y una
+ * edición parcial cambiaría el tipo a "empresa" sin que nadie lo pidiera.
+ */
+export const esquemaContactoEdicion = camposContacto.omit({ canal_origen: true }).partial().strict();
 
 /** ¿La búsqueda parece un RUT? (dígitos con o sin puntos, guion y dígito verificador) */
 export function pareceRut(q: string): boolean {

@@ -3,11 +3,12 @@ import { obtenerFuente } from "@/lib/datos/fuente";
 import { catalogoPublico, categoriasConPrecioDemo } from "@/lib/datos/publico";
 import { clp } from "@/lib/formato";
 import { CotizadorRapido } from "@/components/cotizador/CotizadorRapido";
+import { textoHorarioEntrega } from "@/lib/datos/horario-publico";
 
 const PASOS = [
   { titulo: "Cotiza", texto: "Elige formatos, cantidad y comuna. Ves el total con IVA al instante." },
   { titulo: "Confirma", texto: "Envíanos el pedido con al menos 24 horas de anticipación." },
-  { titulo: "Recibe", texto: "Despachamos sin costo en tu dirección, entre las 08:00 y las 17:00." },
+  { titulo: "Recibe", texto: "Despachamos sin costo en tu dirección, el día y horario de reparto acordados." },
 ];
 
 const SEGMENTOS = [
@@ -21,13 +22,14 @@ const SEGMENTOS = [
   },
   {
     titulo: "Otras empresas",
-    texto: "Talleres, bodegas, centros de distribución y cualquier lugar de trabajo dentro de la Región Metropolitana.",
+    texto: "Talleres, bodegas, centros de distribución y cualquier lugar de trabajo en las comunas que atendemos.",
   },
 ];
 
 export default async function Inicio() {
   const fuente = obtenerFuente();
-  const { productos, comunas } = await catalogoPublico(fuente);
+  const [{ productos, comunas }, reglas] = await Promise.all([catalogoPublico(fuente), fuente.reglas()]);
+  const horario = textoHorarioEntrega(reglas);
   const bidones = productos.filter((p) => p.categoria === "bidon");
   const dispensadores = productos.filter((p) => p.categoria === "dispensador");
   const pendientes = categoriasConPrecioDemo(productos);
@@ -37,9 +39,9 @@ export default async function Inicio() {
       <section className="bg-celeste">
         <div className="contenedor grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-16">
           <div>
-            <h1 className="text-4xl font-bold sm:text-5xl lg:text-[3.5rem]">Agua purificada para tu empresa, con despacho sin costo en toda la Región Metropolitana</h1>
+            <h1 className="text-4xl font-bold sm:text-5xl lg:text-[3.5rem]">Agua purificada para tu empresa, con despacho sin costo en {comunas.length} comunas de la Región Metropolitana</h1>
             <p className="mt-5 max-w-xl text-lg text-marino-suave">
-              Bidones de 20 y 10 litros y dispensadores. Pide con 24 horas de anticipación y recibe entre las 08:00 y las 17:00.
+              Bidones de 20 y 10 litros y dispensadores. Pide con {reglas.anticipacionHoras} horas de anticipación y recibe {horario}.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/cotizar" className="boton boton-primario text-lg">Cotizar pedido</Link>

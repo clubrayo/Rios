@@ -49,6 +49,9 @@ describe("contactos del directorio", () => {
     expect(esquemaContacto.safeParse({ canal_origen: "fax", nombre_contacto: "X" }).success).toBe(false);
     expect(esquemaContacto.safeParse({ canal_origen: "web", nombre_contacto: "X", credito_autorizado: true }).success).toBe(false);
     expect(esquemaContactoEdicion.safeParse({ canal_origen: "web" }).success).toBe(false);
+    // Zod 4: una edición parcial no debe aplicar el tipo por defecto ni vaciar campos no enviados.
+    expect(esquemaContactoEdicion.parse({ telefono: "+56 9 1111 2222" })).toEqual({ telefono: "+56 9 1111 2222" });
+    expect(esquemaContacto.parse({ canal_origen: "web", nombre_contacto: "X" }).tipo).toBe("empresa");
   });
   it("normaliza el correo y valida su formato", () => {
     const r = esquemaContacto.safeParse({ canal_origen: "correo", nombre_contacto: "X", correo: "Compras@Empresa.CL" });

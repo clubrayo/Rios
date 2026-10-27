@@ -35,7 +35,7 @@ export default async function Catalogo() {
     <div className="contenedor py-12">
       <h1 className="text-4xl font-bold sm:text-5xl">Catálogo</h1>
       <p className="mt-3 max-w-2xl text-lg text-marino-suave">
-        Todos los precios son netos; al cotizar se agrega el IVA de 19 %. El despacho no tiene costo en la Región Metropolitana.
+        Todos los precios son netos; al cotizar se agrega el IVA de 19 %. El despacho no tiene costo en las comunas que atendemos.
       </p>
       {pendientes && (
         <p className="mt-4 max-w-2xl rounded-lg bg-aviso px-4 py-3 text-sm text-aviso-texto">

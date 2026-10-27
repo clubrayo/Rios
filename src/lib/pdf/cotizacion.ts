@@ -23,16 +23,16 @@ export interface PdfGenerado {
   paginas: number;
 }
 
-const MARINO = rgb(14 / 255, 42 / 255, 92 / 255);
-const AGUA = rgb(29 / 255, 111 / 255, 191 / 255);
-const GRIS = rgb(0.38, 0.42, 0.5);
-const LINEA = rgb(0.79, 0.88, 0.95);
-const CELESTE = rgb(0.91, 0.95, 0.98);
-const BLANCO = rgb(1, 1, 1);
+export const MARINO = rgb(14 / 255, 42 / 255, 92 / 255);
+export const AGUA = rgb(29 / 255, 111 / 255, 191 / 255);
+export const GRIS = rgb(0.38, 0.42, 0.5);
+export const LINEA = rgb(0.79, 0.88, 0.95);
+export const CELESTE = rgb(0.91, 0.95, 0.98);
+export const BLANCO = rgb(1, 1, 1);
 
-const A4: [number, number] = [595.28, 841.89];
-const M = 44; // margen
-const ANCHO = A4[0] - 2 * M;
+export const A4: [number, number] = [595.28, 841.89];
+export const M = 44; // margen
+export const ANCHO = A4[0] - 2 * M;
 
 const FRECUENCIA: Record<string, string> = {
   puntual: "Compra puntual",
@@ -43,7 +43,7 @@ const FRECUENCIA: Record<string, string> = {
 
 export const AVISO_NO_FACTURA = "Este documento es una cotización. No es una factura ni un documento tributario electrónico.";
 
-class Lienzo {
+export class Lienzo {
   doc: PDFDocument;
   regular: PDFFont;
   negrita: PDFFont;

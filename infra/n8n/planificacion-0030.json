@@ -1,0 +1,53 @@
+{
+  "name": "Ríos de Manantiales · Planificación de reparto 00:30",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "30 0 * * *" }
+          ]
+        }
+      },
+      "id": "b0f1c3a2-0001-4c1e-9a10-000000000001",
+      "name": "Todos los días 00:30 (America/Santiago)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://riosdemanantiales.cl/api/procesos/planificar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={}",
+        "options": { "timeout": 25000 }
+      },
+      "id": "b0f1c3a2-0002-4c1e-9a10-000000000002",
+      "name": "Planificar reparto de hoy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": { "id": "REEMPLAZAR", "name": "Ríos · Secreto planificación" }
+      }
+    }
+  ],
+  "connections": {
+    "Todos los días 00:30 (America/Santiago)": {
+      "main": [[{ "node": "Planificar reparto de hoy", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "timezone": "America/Santiago",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  }
+}

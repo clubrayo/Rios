@@ -4,7 +4,7 @@ import { formatearRut } from "@/lib/chile/rut";
 import { telefonoChile } from "@/lib/formato";
 import { NAVEGACION } from "./Encabezado";
 
-export function Pie({ empresa }: { empresa: DatosEmpresa }) {
+export function Pie({ empresa, horarioEntrega }: { empresa: DatosEmpresa; horarioEntrega: string }) {
   return (
     <footer className="mt-20 bg-marino text-white">
       <div className="contenedor grid gap-10 pt-12 pb-24 sm:grid-cols-2 lg:grid-cols-3 lg:pb-12">
@@ -22,7 +22,7 @@ export function Pie({ empresa }: { empresa: DatosEmpresa }) {
               <li key={c}><a href={`mailto:${c}`} className="hover:underline">{c}</a></li>
             ))}
             <li>{[empresa.direccion, empresa.comuna].filter(Boolean).join(", ")}</li>
-            <li>Entregas entre 08:00 y 17:00 horas</li>
+            <li>Entregas: {horarioEntrega}</li>
           </ul>
         </div>
         <nav aria-label="Pie de página" className="text-sm">

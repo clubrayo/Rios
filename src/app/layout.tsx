@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITIO_URL ?? "http://localhost:3000"),
   title: { default: "Ríos de Manantiales · Agua purificada para empresas", template: "%s · Ríos de Manantiales" },
   description:
-    "Bidones de agua purificada de 20 y 10 litros y dispensadores para empresas. Despacho sin costo en la Región Metropolitana.",
+    "Bidones de agua purificada de 20 y 10 litros y dispensadores para empresas. Despacho sin costo en Santiago y comunas de la Región Metropolitana.",
   // Mientras el sitio no se publique oficialmente, no debe indexarse.
   robots: { index: false, follow: false },
 };

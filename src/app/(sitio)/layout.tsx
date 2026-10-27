@@ -4,10 +4,11 @@ import { Encabezado } from "@/components/Encabezado";
 import { Pie } from "@/components/Pie";
 import { AvisoDemo } from "@/components/AvisoDemo";
 import { BurbujaAyuda } from "@/components/BurbujaAyuda";
+import { textoHorarioEntrega } from "@/lib/datos/horario-publico";
 
 export default async function LayoutSitio({ children }: { children: React.ReactNode }) {
   const fuente = obtenerFuente();
-  const [empresa, productos] = await Promise.all([fuente.empresa(), fuente.productos()]);
+  const [empresa, productos, reglas] = await Promise.all([fuente.empresa(), fuente.productos(), fuente.reglas()]);
   const preciosPendientes = categoriasConPrecioDemo(productos.filter((p) => p.activo));
   return (
     <>
@@ -17,7 +18,7 @@ export default async function LayoutSitio({ children }: { children: React.ReactN
       {(fuente.modo === "demo" || preciosPendientes) && <AvisoDemo modoDemo={fuente.modo === "demo"} preciosPendientes={preciosPendientes} />}
       <Encabezado empresa={empresa} />
       <main id="contenido">{children}</main>
-      <Pie empresa={empresa} />
+      <Pie empresa={empresa} horarioEntrega={textoHorarioEntrega(reglas)} />
       <BurbujaAyuda whatsapp={empresa.whatsapp} />
     </>
   );

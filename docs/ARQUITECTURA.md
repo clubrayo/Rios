@@ -6,7 +6,7 @@
 |---|---|---|
 | Sitio, portal y panel | Next.js + TypeScript + Tailwind | Un solo proyecto para las tres caras; páginas públicas rápidas (buen SEO) y API en el mismo servidor. |
 | Base de datos, login y archivos | Supabase (Postgres) | Aislamiento por empresa con Row Level Security directamente en la base; login por correo; almacenamiento privado de PDF y XML. Plan gratuito suficiente al inicio. |
-| Alojamiento | Vercel | Despliegue desde Git, dominio riosdemanantiales.cl con HTTPS. |
+| Alojamiento | Netlify | Despliegue desde Git con soporte de Next.js, dominio riosdemanantiales.cl con HTTPS. El proceso de las 00:30 lo dispara n8n (no hay procesos permanentes en Next.js). |
 | Correos | Resend (u otro SMTP) | Envío de cotizaciones y facturas desde @riosdemanantiales.cl. |
 | Agente | API de Claude con herramientas | El modelo conversa y decide qué herramienta usar; los montos los calcula el servidor. |
 
@@ -89,9 +89,24 @@ Cotizador / CotizadorRapido ──POST──▶ /api/cotizar
 | `/` | estática | Propuesta, cotizador rápido, pasos, formatos, segmentos, suministro recurrente |
 | `/catalogo` | estática | Productos con precio neto + IVA |
 | `/cotizar` | dinámica | Cotizador completo, prellenado por `?bid-20=10&comuna=Santiago` |
-| `/cobertura` | estática | 52 comunas, despacho, anticipación y horario |
+| `/cobertura` | estática | comunas con reparto (36), despacho, anticipación y horario |
 | `/preguntas-frecuentes` | estática | Solo respuestas respaldadas por la empresa |
 | `/contacto` | estática | WhatsApp, teléfono, correos y datos legales |
 | `/portal` | estática | Aviso: en desarrollo |
 | `/api/cotizar` | POST | Cotización con el motor |
 | `/api/disponibilidad` | GET | Primera fecha de entrega |
+
+## Pedidos a domicilio y reparto (Etapa 4)
+
+```
+Visitante /domicilio ── POST /api/domicilio/pedidos ── crear_pedido_domicilio() [anon]
+                                                       precios, despacho, IVA, fecha y límites EN LA BASE
+Cliente /pedido/seguimiento#n&t ── consultar_pedido_publico / subir_comprobante (token, solo hash guardado)
+Mauricio /portal/pedidos ── revisar_comprobante / confirmar_pedido_telefono / reprogramar / anular
+n8n 00:30 America/Santiago ── POST /api/procesos/planificar (Bearer) ── ejecutar_planificacion_programada()
+                                                       bloqueo + índices únicos → idempotente
+Mauricio /portal/reparto ── rutas (manifiesto por vehículo y fecha), orden aproximado/manual/proveedor
+Repartidor /reparto ── cerrar_parada() (clave de idempotencia; RLS solo sus rutas)
+```
+
+Detalle de operación, horario de Chile, mapas y costos: `docs/OPERACION.md`.

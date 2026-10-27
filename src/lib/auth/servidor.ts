@@ -10,6 +10,7 @@ export interface ContextoSesion {
   supabase: SupabaseClient | null;
   usuario: User | null;
   esPropietario: boolean;
+  esRepartidor: boolean;
   decision: DecisionAcceso;
 }
 
@@ -20,16 +21,18 @@ export interface ContextoSesion {
 export const contextoSesion = cache(async (): Promise<ContextoSesion> => {
   const supabase = await clienteSesion();
   if (!supabase) {
-    return { supabase: null, usuario: null, esPropietario: false, decision: decidirAcceso({ configurado: false, userId: null, esPropietario: false }) };
+    return { supabase: null, usuario: null, esPropietario: false, esRepartidor: false, decision: decidirAcceso({ configurado: false, userId: null, esPropietario: false }) };
   }
   const { data } = await supabase.auth.getUser();
   const usuario = data.user ?? null;
   let esPropietario = false;
+  let esRepartidor = false;
   if (usuario) {
-    const r = await supabase.rpc("es_propietario");
+    const [r, rep] = await Promise.all([supabase.rpc("es_propietario"), supabase.rpc("es_repartidor")]);
     esPropietario = r.error ? false : r.data === true;
+    esRepartidor = rep.error ? false : rep.data === true;
   }
-  return { supabase, usuario, esPropietario, decision: decidirAcceso({ configurado: true, userId: usuario?.id ?? null, esPropietario }) };
+  return { supabase, usuario, esPropietario, esRepartidor, decision: decidirAcceso({ configurado: true, userId: usuario?.id ?? null, esPropietario }) };
 });
 
 export type ContextoPropietario = { supabase: SupabaseClient; usuario: User };
@@ -70,4 +73,29 @@ export async function apiUsuario(): Promise<{ supabase: SupabaseClient; usuario:
 
 export function esRespuesta(x: unknown): x is NextResponse {
   return x instanceof NextResponse;
+}
+
+/**
+ * Para las páginas del repartidor: sin sesión => ingreso; sin rol de repartidor => 404.
+ * El rol se lee de la tabla `repartidores` (vinculada por Mauricio), no de datos del usuario.
+ */
+export async function paginaRepartidor(ruta: string): Promise<ContextoPropietario | { noConfigurado: true }> {
+  const ctx = await contextoSesion();
+  if (!ctx.supabase) {
+    if (process.env.NODE_ENV === "production") notFound();
+    return { noConfigurado: true };
+  }
+  if (!ctx.usuario) redirect(`/ingresar?siguiente=${encodeURIComponent(ruta)}`);
+  if (!ctx.esRepartidor) notFound();
+  return { supabase: ctx.supabase, usuario: ctx.usuario };
+}
+
+/** Para las API del repartidor: 503/401/403 en JSON si no corresponde. */
+export async function apiRepartidor(): Promise<ContextoPropietario | NextResponse> {
+  const ctx = await contextoSesion();
+  const h = { headers: { "Cache-Control": "no-store" } };
+  if (!ctx.supabase) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.no_configurado }, { status: 503, ...h });
+  if (!ctx.usuario) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.sin_sesion }, { status: 401, ...h });
+  if (!ctx.esRepartidor) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.no_propietario }, { status: 403, ...h });
+  return { supabase: ctx.supabase, usuario: ctx.usuario };
 }

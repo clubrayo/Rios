@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { apiPropietario, esRespuesta } from "@/lib/auth/servidor";
+import { apiPropietario, apiRepartidor, esRespuesta } from "@/lib/auth/servidor";
 import { manejarError } from "./api";
 
 type Manejador<P> = (ctx: { sb: SupabaseClient; usuario: User; req: Request; params: P }) => Promise<NextResponse | Response>;
@@ -13,6 +13,20 @@ type Manejador<P> = (ctx: { sb: SupabaseClient; usuario: User; req: Request; par
 export function conPropietario<P = Record<string, never>>(fn: Manejador<P>) {
   return async (req: Request, ctx?: { params?: Promise<P> }) => {
     const acceso = await apiPropietario();
+    if (esRespuesta(acceso)) return acceso;
+    try {
+      const params = ((await ctx?.params) ?? {}) as P;
+      return await fn({ sb: acceso.supabase, usuario: acceso.usuario, req, params });
+    } catch (e) {
+      return manejarError(e);
+    }
+  };
+}
+
+/** Igual que conPropietario, para las API del repartidor (sus rutas y paradas). */
+export function conRepartidor<P = Record<string, never>>(fn: Manejador<P>) {
+  return async (req: Request, ctx?: { params?: Promise<P> }) => {
+    const acceso = await apiRepartidor();
     if (esRespuesta(acceso)) return acceso;
     try {
       const params = ((await ctx?.params) ?? {}) as P;

@@ -3,8 +3,10 @@
 Sitio comercial, portal de clientes, panel administrativo y agente de cotizaciones de
 **AGUA PURIFICADA RIOS DE MANANTIALES SPA** (RUT 77.169.576-0).
 
-**Estado: Etapa 3.** Sitio público con cotizador referencial, cuentas de clientes y **portal privado de Mauricio** con
-directorio de clientes y cotizaciones formales en PDF. El portal requiere Supabase (ver `docs/PORTAL.md`).
+**Estado: Etapa 4.** Sitio público con cotizador referencial, **pedidos a domicilio sin cuenta** (`/domicilio`),
+cuentas de clientes, **portal privado de Mauricio** (clientes, cotizaciones formales en PDF, pedidos, comprobantes,
+planificación de reparto, manifiestos, calendario y flota) y **portal del repartidor** (`/reparto`, para celular).
+Requiere Supabase (ver `docs/PORTAL.md` y `docs/OPERACION.md`).
 El asistente con IA y la facturación electrónica **aún no están operativos**. Ver `docs/PENDIENTES.md`.
 
 ## Puesta en marcha
@@ -26,6 +28,7 @@ npm run build        # compilación de producción
 npm start            # sirve la compilación en http://localhost:3000
 npm run db:test      # opcional: migraciones + RLS en un Postgres local (requiere PostgreSQL 15+)
 npm run e2e          # opcional (Linux/WSL): pila Supabase local + app; ver supabase/e2e/README.md
+                     # (requiere `npm run build` antes)
 ```
 
 Para agregar paquetes usa npm 11 (`npx npm@11 install <paquete>`); ver `docs/DEPENDENCIAS.md`.
@@ -34,20 +37,25 @@ Para agregar paquetes usa npm 11 (`npx npm@11 install <paquete>`); ver `docs/DEP
 
 ```
 src/app/(sitio)/        sitio público, ingreso, registro y cuenta del cliente
-src/app/portal/         portal privado del propietario
+src/app/(sitio)/domicilio   landing de pedidos a domicilio; /pedido/seguimiento: seguimiento del cliente
+src/app/portal/         portal privado del propietario (incluye pedidos, reparto, operación, flota)
+src/app/reparto/        portal del repartidor (sus rutas y cierres)
 src/app/api/            API pública, de cuenta y del portal (protegida)
 src/proxy.ts            renovación de sesión y redirección al ingreso
 src/components/         sitio, cotizadores, cuenta y portal
 src/lib/auth/           decisión de acceso y guardias de servidor
 src/lib/portal/         acceso a datos del portal y servicio de cotizaciones
 src/lib/cotizacion-formal/  esquema del borrador, cálculo con el motor, datos faltantes, copia inmutable
-src/lib/pdf/            generación del PDF de cotización
+src/lib/domicilio/      pedidos a domicilio: cálculo, calendario, horario de atención, esquemas, servicio
+src/lib/reparto/        manifiesto, rutas, cierres, proceso programado, adaptador de mapas (OpenRouteService)
+src/lib/pdf/            PDF de cotización y de manifiesto
 src/lib/correo/         proveedor de correo configurable (Resend)
 src/lib/pricing/        motor determinista de cotizaciones (Etapa 1)
 src/lib/cotizador/      validación de entrada y conexión del sitio con el motor
 src/lib/datos/          origen de datos del sitio público: DEMO o Supabase
 src/lib/chile/          RUT, comunas de la RM, fechas en hora de Chile
 supabase/               migraciones, semilla y verificación de base de datos
+infra/                  flujo n8n de las 00:30 y alternativas (pg_cron, Netlify)
 tests/                  pruebas
 docs/                   arquitectura, dependencias, pendientes
 ```
@@ -56,10 +64,13 @@ docs/                   arquitectura, dependencias, pendientes
 
 | | |
 |---|---|
-| ✅ Funciona y está probado | Sitio en celular y escritorio, cotizador con IVA, cobertura de 52 comunas, 24 h de anticipación, horario 08–17, vigencia 15 días, rechazo de campos manipulados, límite de solicitudes, enlaces de WhatsApp |
-| ✅ Precios reales | Bidón 20 L $2.650 + IVA, bidón 10 L $1.900 + IVA |
-| ⚠️ Datos de demostración | Precios de dispensadores, días de reparto (lunes a viernes) |
+| ✅ Funciona y está probado | Sitio en celular y escritorio, cotizador con IVA, cobertura de 36 comunas con reparto (lista real del 26-10-2026), 24 h de anticipación, horario 08–17, vigencia 15 días, rechazo de campos manipulados, límite de solicitudes, enlaces de WhatsApp |
+| ✅ Precios reales (26-10-2026) | Empresas: recarga 20 L $2.500 + IVA, 10 L $1.600 + IVA. Domicilio (IVA incluido): 20 L $2.500, 10 L $1.600; envase nuevo $2.600 / $2.100. Mínimos: 10 bidones empresas, 4 a domicilio |
+| ✅ Funciona y está probado (Supabase local) | Pedidos a domicilio sin cuenta, comprobantes privados en revisión, confirmación telefónica, calendario configurable, planificación idempotente con registro, manifiesto en PDF, portal del repartidor con cierres sin duplicados |
+| ✅ Horarios reales | Reparto L-V 08:30-17:30 y sáb 09:00-14:00; atención L-V 09:00-17:00 y sáb 09:00-12:00; feriados de Chile 2026-2027 |
+| ⚠️ Datos de demostración | Precios de dispensadores |
+| ⚠️ Orden de paradas | Aproximado (línea recta) o manual, rotulado como tal; por calles solo con OpenRouteService configurado |
 | ✅ Funciona y está probado (Supabase local) | Registro e ingreso, portal exclusivo del propietario, directorio con búsqueda por RUT, contactos sin cuenta, cotizaciones con folio, PDF, revisiones, historial |
 | ⚠️ Sin validar en tu entorno | Migraciones en tu proyecto Supabase (probadas con Postgres, Supabase Auth y PostgREST locales) |
-| 🔌 Requiere configuración | Supabase y cuenta de Mauricio; correo (Resend) opcional |
+| 🔌 Requiere configuración | Supabase y cuenta de Mauricio; secreto y programación de las 00:30 (n8n); flota; correo (Resend) y mapas (ORS) opcionales |
 | ❌ No operativo | Asistente con IA, adjuntar automáticamente por WhatsApp (API de WhatsApp Business), facturación electrónica |

@@ -1,6 +1,7 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import type { Cobertura, Producto, ReglasComerciales } from "../pricing/types";
+import type { HorarioSemana } from "../chile/horario-semana";
 import type { Destinatario, Emisor, EstadoCotizacion, SnapshotCotizacion } from "../cotizacion-formal/tipos";
 import type { Borrador } from "../cotizacion-formal/esquema";
 
@@ -82,6 +83,7 @@ interface FilaConfig {
   hora_inicio_entrega: number;
   hora_fin_entrega: number;
   dias_entrega: number[];
+  horario_reparto?: HorarioSemana | null;
   pedido_minimo_neto: number;
   pedido_minimo_unidades: number;
   agente_max_unidades_linea: number;
@@ -99,6 +101,7 @@ export function aReglas(c: FilaConfig, fechasSinEntrega: string[]): ReglasComerc
     anticipacionHoras: c.anticipacion_horas,
     horaInicioEntrega: c.hora_inicio_entrega,
     horaFinEntrega: c.hora_fin_entrega,
+    horarioEntrega: c.horario_reparto ?? null,
     diasEntrega: c.dias_entrega,
     fechasSinEntrega,
     pedidoMinimoNeto: Number(c.pedido_minimo_neto),

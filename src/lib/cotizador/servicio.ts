@@ -9,6 +9,7 @@
  * - En modo DEMO no se guarda ni se asigna folio: es una simulación.
  */
 import { z } from "zod";
+import { textoHorarioEntrega } from "../datos/horario-publico";
 import { cotizar, primeraFechaEntrega } from "../pricing/engine";
 import type { Cotizacion, ErrorCotizacion } from "../pricing/types";
 import type { FuenteDatos } from "../datos/tipos";
@@ -82,6 +83,8 @@ export async function disponibilidad(fuente: FuenteDatos, ahora = new Date()) {
     diasEntrega: reglas.diasEntrega,
     horaInicio: reglas.horaInicioEntrega,
     horaFin: reglas.horaFinEntrega,
+    horarioEntrega: reglas.horarioEntrega ?? null,
+    horario: textoHorarioEntrega(reglas),
     anticipacionHoras: reglas.anticipacionHoras,
   };
 }

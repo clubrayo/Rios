@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { obtenerFuente } from "@/lib/datos/fuente";
 import { telefonoChile } from "@/lib/formato";
 import { enlaceWhatsApp } from "@/lib/enlaces";
+import { conMayuscula, textoHorarioEntrega } from "@/lib/datos/horario-publico";
 
 export const metadata: Metadata = { title: "Contacto" };
 
 export default async function Contacto() {
-  const e = await obtenerFuente().empresa();
+  const fuente = obtenerFuente();
+  const [e, reglas] = await Promise.all([fuente.empresa(), fuente.reglas()]);
   return (
     <div className="contenedor py-12">
       <h1 className="text-4xl font-bold sm:text-5xl">Contacto</h1>
@@ -33,7 +35,7 @@ export default async function Contacto() {
           <dl className="mt-3 space-y-2">
             <div><dt className="text-sm text-marino-suave">Razón social</dt><dd>{e.razonSocial}</dd></div>
             <div><dt className="text-sm text-marino-suave">Dirección</dt><dd>{[e.direccion, e.comuna].filter(Boolean).join(", ")}</dd></div>
-            <div><dt className="text-sm text-marino-suave">Entregas</dt><dd>Entre 08:00 y 17:00 horas, con 24 horas de anticipación</dd></div>
+            <div><dt className="text-sm text-marino-suave">Entregas</dt><dd>{conMayuscula(textoHorarioEntrega(reglas))}, con {reglas.anticipacionHoras} horas de anticipación. Sin reparto en feriados.</dd></div>
           </dl>
         </div>
       </div>

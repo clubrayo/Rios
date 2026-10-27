@@ -29,7 +29,7 @@ from (values ('a', 'aaaaaaaa-0000-0000-0000-000000000001'::uuid), ('b', 'bbbbbbb
 select set_config('rios.emitiendo', 'si', false);
 update cotizaciones set folio = siguiente_folio_cotizacion(), estado = 'emitida', snapshot = '{}',
   subtotal_neto = 25000, descuento_neto = 0, despacho_neto = 0, neto_afecto = 25000, tasa_iva = 0.19, iva = 4750, total = 29750,
-  fecha_emision = '2026-10-07', valida_hasta = '2026-10-22', emitida_en = now();
+  fecha_emision = current_date, valida_hasta = current_date + 15, emitida_en = now(); -- vigente siempre, sin depender del día en que se ejecute la prueba
 select set_config('rios.emitiendo', '', false);
 
 insert into pedidos (id, empresa_id, cotizacion_id, idempotency_key, comuna, direccion_texto, fecha_entrega,
@@ -60,9 +60,51 @@ set client_min_messages = notice;
 -- =====================================================================
 -- 1. Integridad (como superusuario)
 -- =====================================================================
-select pg_temp.esperar((select count(*) from cobertura_comunas) = 52, 'semilla: 52 comunas de la RM con cobertura');
-select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20' and not es_precio_demo) = 2650, 'semilla: bidón 20 L con precio real $2.650 neto');
-select pg_temp.esperar((select precio_neto from productos where sku = 'BID-10' and not es_precio_demo) = 1900, 'semilla: bidón 10 L con precio real $1.900 neto');
+select pg_temp.esperar((select count(*) from cobertura_comunas) = 52, 'semilla: las 52 comunas de la RM registradas');
+select pg_temp.esperar((select count(*) from cobertura_comunas where activa) = 36, 'semilla: 36 comunas con reparto (informadas el 26-10-2026)');
+select pg_temp.esperar((select bool_and(activa) from cobertura_comunas where comuna in ('Buin', 'María Pinto', 'Peñaflor', 'Padre Hurtado', 'Ñuñoa', 'Vitacura')), 'semilla: Buin, María Pinto, Peñaflor, Padre Hurtado, Ñuñoa y Vitacura con cobertura');
+select pg_temp.esperar((select not bool_or(activa) from cobertura_comunas where comuna in ('Talagante', 'Paine', 'Melipilla', 'El Bosque', 'La Pintana', 'San Joaquín', 'San Ramón', 'Tiltil')), 'semilla: comunas fuera de la lista quedan sin cobertura');
+select pg_temp.esperar((select bool_and(costo_despacho_neto = 0) from cobertura_comunas), 'semilla: despacho sin costo');
+
+-- Migración de cobertura sobre una base existente (antes: las 52 activas). Debe dejar 36, sin borrar filas, dos veces igual.
+update cobertura_comunas set activa = true;
+\ir ../migrations/20261026000001_cobertura_reparto.sql
+\ir ../migrations/20261026000001_cobertura_reparto.sql
+select pg_temp.esperar((select count(*) from cobertura_comunas) = 52 and (select count(*) from cobertura_comunas where activa) = 36
+  and (select string_agg(comuna, ',' order by comuna) from cobertura_comunas where not activa)
+      = 'Alhué,Calera de Tango,Curacaví,El Bosque,El Monte,Isla de Maipo,La Pintana,Melipilla,Paine,Pirque,San Joaquín,San José de Maipo,San Pedro,San Ramón,Talagante,Tiltil',
+  'migración de cobertura: deja 36 comunas activas en una base existente, sin borrar filas y repetible');
+select pg_temp.esperar((select count(*) from auditoria where accion = 'cobertura_reparto_2026_10_26') = 2
+  and (select (detalle ->> 'desactivadas')::int from auditoria where accion = 'cobertura_reparto_2026_10_26' order by id limit 1) = 16
+  and (select (detalle ->> 'desactivadas')::int from auditoria where accion = 'cobertura_reparto_2026_10_26' order by id desc limit 1) = 0,
+  'migración de cobertura: queda registrada en la auditoría (16 desactivadas la primera vez, 0 la segunda)');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20' and not es_precio_demo) = 2500, 'semilla: recarga 20 L para empresas $2.500 neto (26-10-2026)');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-10' and not es_precio_demo) = 1600, 'semilla: recarga 10 L para empresas $1.600 neto (26-10-2026)');
+select pg_temp.esperar((select retornable and precio_envase_neto = 2500 and precio_domicilio = 2500 and precio_envase_domicilio = 2600 from productos where sku = 'BID-20')
+  and (select retornable and precio_envase_neto = 2100 and precio_domicilio = 1600 and precio_envase_domicilio = 2100 from productos where sku = 'BID-10'),
+  'semilla: envases retornables; precios a domicilio finales (20 L $2.500, +$2.600 envase; 10 L $1.600, +$2.100 envase)');
+select pg_temp.esperar((select precio_domicilio is null from productos where sku = 'DIS-SOB'), 'semilla: dispensadores sin precio a domicilio (por confirmar)');
+select pg_temp.esperar((select dias_entrega = '{1,2,3,4,5,6}' and hora_inicio_entrega = 8 and hora_fin_entrega = 18 and calendario_confirmado and pedido_minimo_unidades = 10
+  and horario_reparto -> '6' ->> 'fin' = '14:00' and horario_atencion_telefonica -> '6' ->> 'fin' = '12:00' from configuracion),
+  'semilla: reparto L-V 08:30-17:30 y sábado 09:00-14:00 (días derivados del horario), atención hasta las 12:00 el sábado, mínimo empresas 10');
+select pg_temp.esperar((select count(*) from fechas_sin_entrega where fecha between '2026-10-27' and '2027-12-31') = 21
+  and exists (select 1 from fechas_sin_entrega where fecha = '2027-06-28') and exists (select 1 from fechas_sin_entrega where fecha = '2027-09-17'),
+  'feriados nacionales de Chile cargados (resto de 2026 y 2027, con los trasladados a lunes)');
+select pg_temp.esperar((select unidades_minimas = 4 and despachar_con_pago_pendiente and deposito_direccion = 'Manantiales 6059, Quinta Normal' from configuracion_domicilio),
+  'domicilio: mínimo 4 bidones, despacho con pago pendiente, salida desde Manantiales 6059');
+select pg_temp.esperar((select banco = 'BancoEstado' and numero_cuenta = '5070112215' and rut_titular = '77169576-0' and correo_pagos = 'mrios@riosdemanantiales.cl' from configuracion_cotizacion),
+  'datos bancarios reales para transferencias');
+select pg_temp.esperar((select count(*) = 1 and min(capacidad_unidades) = 120 and bool_and(repartidor_id is null) from vehiculos), 'un vehículo de 120 bidones, aún sin repartidor');
+select pg_temp.falla($$update configuracion set horario_reparto = '{"8":{"inicio":"09:00","fin":"10:00"}}'$$, 'horario con un día inexistente rechazado');
+select pg_temp.falla($$update configuracion set horario_reparto = '{"1":{"inicio":"18:00","fin":"09:00"}}'$$, 'horario que termina antes de empezar rechazado');
+select pg_temp.falla($$update configuracion set horario_reparto = '{}'$$, 'no se puede dejar sin días de reparto');
+-- Corte por día: el sábado termina a las 14:00. Un pedido listo un sábado 13:00 entra ese sábado; a las 15:00 pasa al lunes (si no es feriado).
+select pg_temp.esperar(primera_fecha_entrega('2027-01-08 13:00-03'::timestamptz) = '2027-01-09'
+  and primera_fecha_entrega('2027-01-08 15:00-03'::timestamptz) = '2027-01-11'
+  and primera_fecha_entrega('2027-01-07 17:00-03'::timestamptz) = '2027-01-08'
+  and primera_fecha_entrega('2027-01-07 17:45-03'::timestamptz) = '2027-01-09',
+  'primera fecha con 24 h de anticipación y la hora de término de cada día (17:30 L-V, 14:00 sábado)');
+select pg_temp.esperar(primera_fecha_entrega('2026-12-07 10:00-03'::timestamptz) = '2026-12-09', 'un feriado (8 de diciembre) se salta');
 select pg_temp.esperar((select bool_and(es_precio_demo) from productos where categoria = 'dispensador'), 'semilla: precios de dispensadores siguen marcados como demo');
 select pg_temp.esperar((select count(*) from historial_precios) = 6, 'historial de precios registrado al crear productos');
 select pg_temp.esperar((select folio from cotizaciones where id = 'c0000000-0000-0000-0000-00000000000a') ~ '^COT-\d{4}-\d{6}$', 'folio de cotización con formato COT-AAAA-NNNNNN');
@@ -172,7 +214,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1
 select pg_temp.esperar((select count(*) from empresas) = 2, 'finanzas ve todas las empresas');
 update productos set precio_neto = 3000 where sku = 'BID-20';
 reset role;
-select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2650, 'finanzas no puede cambiar precios (solo admin)');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2500, 'finanzas no puede cambiar precios (solo admin)');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000ad', false);
@@ -183,5 +225,6 @@ select pg_temp.esperar((select count(*) from historial_precios hp join productos
   where p.sku = 'BID-20' and hp.cambiado_por = '00000000-0000-0000-0000-0000000000ad') = 1, 'el cambio de precio queda en el historial con su autor');
 
 \ir verificacion_portal.sql
+\ir verificacion_pedidos.sql
 
 \echo '=== TODAS LAS VERIFICACIONES DE BASE DE DATOS PASARON ==='

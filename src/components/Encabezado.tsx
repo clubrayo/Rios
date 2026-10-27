@@ -4,6 +4,7 @@ import type { DatosEmpresa } from "@/lib/datos/tipos";
 import { enlaceWhatsApp } from "@/lib/enlaces";
 
 export const NAVEGACION = [
+  { href: "/domicilio", texto: "Pedir a domicilio" },
   { href: "/catalogo", texto: "Catálogo" },
   { href: "/cotizar", texto: "Cotizar" },
   { href: "/cobertura", texto: "Cobertura" },
@@ -23,8 +24,8 @@ export function Encabezado({ empresa }: { empresa: DatosEmpresa }) {
           </span>
         </Link>
 
-        <nav aria-label="Principal" className="hidden lg:block">
-          <ul className="flex items-center gap-6 text-[0.95rem] font-medium">
+        <nav aria-label="Principal" className="hidden xl:block">
+          <ul className="flex items-center gap-4 text-[0.95rem] font-medium whitespace-nowrap">
             {NAVEGACION.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} className="hover:text-agua">{n.texto}</Link>
@@ -33,13 +34,13 @@ export function Encabezado({ empresa }: { empresa: DatosEmpresa }) {
           </ul>
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <Link href="/ingresar" className="boton boton-secundario">Ingresar</Link>
           <a href={enlaceWhatsApp(empresa.whatsapp)} className="boton boton-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
 
         {/* Menú móvil sin JavaScript */}
-        <details className="relative lg:hidden">
+        <details className="relative xl:hidden">
           <summary className="boton boton-secundario list-none [&::-webkit-details-marker]:hidden" aria-label="Abrir menú">
             Menú
           </summary>

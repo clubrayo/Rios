@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { clienteSesion } from "@/lib/supabase/servidor";
-import { destinoSeguro } from "@/lib/auth/acceso";
+import { destinoPorRol } from "@/lib/auth/acceso";
 import { crearLimitador } from "@/lib/limite";
 import { fallo, leerJson, manejarError, ok } from "@/lib/portal/api";
 
@@ -18,11 +18,8 @@ export async function POST(req: Request) {
     const { error } = await sb.auth.signInWithPassword({ email: d.data.correo.toLowerCase(), password: d.data.clave });
     if (error) return fallo(401, error.code === "email_not_confirmed" ? "Confirma tu correo antes de ingresar." : "Correo o contraseña incorrectos.");
     // El destino depende del rol guardado en la base, no de lo que diga el usuario.
-    const { data: esProp } = await sb.rpc("es_propietario");
-    const siguiente = d.data.siguiente ?? null;
-    const destino = esProp === true
-      ? destinoSeguro(siguiente, "/portal")
-      : destinoSeguro(siguiente?.startsWith("/portal") ? null : siguiente, "/cuenta");
+    const [prop, rep] = await Promise.all([sb.rpc("es_propietario"), sb.rpc("es_repartidor")]);
+    const destino = destinoPorRol({ esPropietario: prop.data === true, esRepartidor: rep.data === true }, d.data.siguiente ?? null);
     return ok({ destino });
   } catch (e) {
     return manejarError(e);

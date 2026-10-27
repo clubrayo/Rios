@@ -44,12 +44,19 @@ export interface Cobertura {
   activa: boolean;
 }
 
+import type { HorarioSemana } from "../chile/horario-semana";
+
 export interface ReglasComerciales {
   tasaIva: number; // 0.19
   vigenciaDias: number; // 15
   anticipacionHoras: number; // 24
   horaInicioEntrega: number; // 8
   horaFinEntrega: number; // 17
+  /**
+   * Ventana de entrega por día (con minutos). Si existe, manda sobre horaInicio/horaFinEntrega,
+   * que quedan como referencia general.
+   */
+  horarioEntrega?: HorarioSemana | null;
   /** Días ISO con entrega: 1 = lunes … 7 = domingo. */
   diasEntrega: number[];
   /** Feriados u otros días sin reparto, YYYY-MM-DD. */

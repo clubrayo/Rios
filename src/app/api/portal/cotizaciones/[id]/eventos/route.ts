@@ -4,7 +4,7 @@ import { exigirUuid, fallo, leerJson, ok } from "@/lib/portal/api";
 import { obtenerCotizacion, registrarEvento } from "@/lib/portal/repo";
 
 /** Registra acciones del navegador que NO equivalen a un envío confirmado. */
-const esquema = z.object({ tipo: z.enum(["pdf_compartido", "whatsapp_abierto"]), detalle: z.record(z.string().max(200)).optional() }).strict();
+const esquema = z.object({ tipo: z.enum(["pdf_compartido", "whatsapp_abierto"]), detalle: z.record(z.string().max(40), z.string().max(200)).optional() }).strict();
 
 export const POST = conPropietario<{ id: string }>(async ({ sb, usuario, req, params }) => {
   exigirUuid(params.id);

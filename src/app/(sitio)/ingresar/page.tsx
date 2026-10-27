@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { contextoSesion } from "@/lib/auth/servidor";
-import { destinoSeguro } from "@/lib/auth/acceso";
+import { destinoPorRol } from "@/lib/auth/acceso";
 import { FormularioIngreso } from "@/components/cuenta/FormularioIngreso";
 
 // Depende de la sesión de cada visitante: nunca se genera como página estática.
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Ingresar" };
 export default async function Ingresar({ searchParams }: { searchParams: Promise<{ siguiente?: string; error?: string }> }) {
   const p = await searchParams;
   const ctx = await contextoSesion();
-  if (ctx.usuario) redirect(ctx.esPropietario ? destinoSeguro(p.siguiente, "/portal") : "/cuenta");
+  if (ctx.usuario) redirect(destinoPorRol(ctx, p.siguiente));
   return (
     <div className="contenedor max-w-md py-14">
       <h1 className="text-4xl font-bold">Ingresar</h1>

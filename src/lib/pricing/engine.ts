@@ -11,6 +11,7 @@
 
 import { normalizarComuna } from "../chile/comunas";
 import { aLocal, diaSemanaDe, esFechaValida, sumarDias } from "../chile/fecha";
+import { minutosDe, ventanaDeFecha } from "../chile/horario-semana";
 import type {
   ContextoCotizacion,
   Cotizacion,
@@ -35,13 +36,26 @@ const formatoClp = (n: number) => "$" + n.toLocaleString("es-CL");
 export function primeraFechaEntrega(reglas: ReglasComerciales, ahora: Date): string {
   const listo = new Date(ahora.getTime() + reglas.anticipacionHoras * 3600_000);
   const local = aLocal(listo, reglas.zonaHoraria);
-  // Si a la hora en que se cumple la anticipación ya terminó el reparto, pasa al día siguiente.
-  let fecha = local.hora >= reglas.horaFinEntrega ? sumarDias(local.fecha, 1) : local.fecha;
+  // Si a la hora en que se cumple la anticipación ya terminó el reparto de ESE día, pasa al siguiente.
+  let fecha = local.hora * 60 + local.minuto >= finRepartoMin(local.fecha, reglas) ? sumarDias(local.fecha, 1) : local.fecha;
   for (let i = 0; i < 60; i++) {
     if (esDiaDeEntrega(fecha, reglas)) return fecha;
     fecha = sumarDias(fecha, 1);
   }
   throw new Error("No hay días de entrega configurados en los próximos 60 días");
+}
+
+/** Minuto del día en que termina el reparto de una fecha (horario por día o referencia general). */
+function finRepartoMin(fecha: string, reglas: ReglasComerciales): number {
+  const v = ventanaDeFecha(reglas.horarioEntrega, fecha);
+  return v ? minutosDe(v.fin) : reglas.horaFinEntrega * 60;
+}
+
+/** "08:30 a 17:30" para la fecha indicada. */
+export function ventanaEntregaDe(fecha: string, reglas: ReglasComerciales): string {
+  const v = ventanaDeFecha(reglas.horarioEntrega, fecha);
+  if (v) return `${v.inicio} a ${v.fin}`;
+  return `${String(reglas.horaInicioEntrega).padStart(2, "0")}:00 a ${String(reglas.horaFinEntrega).padStart(2, "0")}:00`;
 }
 
 export function esDiaDeEntrega(fecha: string, reglas: ReglasComerciales): boolean {
@@ -164,13 +178,14 @@ export function cotizar(solicitud: SolicitudCotizacion, ctx: ContextoCotizacion)
   const subtotalNeto = lineas.reduce((a, l) => a + l.subtotalNeto, 0);
   const descuentoNeto = lineas.reduce((a, l) => a + l.descuentoNeto, 0);
   const netoProductos = subtotalNeto - descuentoNeto;
-  const unidades = lineas.reduce((a, l) => a + l.cantidad, 0);
+  // El mínimo se cuenta en bidones de cualquier formato; los dispensadores no suman ni lo exigen solos.
+  const bidones = lineas.reduce((a, l) => a + (productos.get(l.productoId)?.categoria === "bidon" ? l.cantidad : 0), 0);
 
   if (netoProductos < reglas.pedidoMinimoNeto) {
     errores.push(err("BAJO_PEDIDO_MINIMO", `El pedido mínimo es ${formatoClp(reglas.pedidoMinimoNeto)} neto.`, { minimo: reglas.pedidoMinimoNeto, actual: netoProductos }));
   }
-  if (unidades < reglas.pedidoMinimoUnidades) {
-    errores.push(err("BAJO_PEDIDO_MINIMO", `El pedido mínimo es de ${reglas.pedidoMinimoUnidades} unidades.`, { minimo: reglas.pedidoMinimoUnidades, actual: unidades }));
+  if (bidones > 0 && bidones < reglas.pedidoMinimoUnidades) {
+    errores.push(err("BAJO_PEDIDO_MINIMO", `El pedido mínimo es de ${reglas.pedidoMinimoUnidades} bidones (de cualquier formato).`, { minimo: reglas.pedidoMinimoUnidades, actual: bidones }));
   }
   if (netoProductos > reglas.montoMaximoAutonomoNeto) {
     errores.push(err("REQUIERE_ATENCION_HUMANA", "Por el monto del pedido, un ejecutivo preparará la cotización.", { neto: netoProductos }));
@@ -194,7 +209,7 @@ export function cotizar(solicitud: SolicitudCotizacion, ctx: ContextoCotizacion)
     comuna: cobertura!.comuna,
     frecuencia: solicitud.frecuencia,
     fechaEntrega,
-    ventanaEntrega: `${String(reglas.horaInicioEntrega).padStart(2, "0")}:00 a ${String(reglas.horaFinEntrega).padStart(2, "0")}:00`,
+    ventanaEntrega: ventanaEntregaDe(fechaEntrega, reglas),
     fechaEmision,
     validaHasta: sumarDias(fechaEmision, reglas.vigenciaDias),
     condicionPago: solicitud.clienteConCreditoAutorizado

@@ -9,9 +9,13 @@ export const dynamic = "force-dynamic";
 
 const NAV = [
   { href: "/portal", texto: "Inicio" },
+  { href: "/portal/pedidos", texto: "Pedidos" },
+  { href: "/portal/reparto", texto: "Reparto" },
   { href: "/portal/clientes", texto: "Clientes" },
   { href: "/portal/cotizaciones", texto: "Cotizaciones" },
   { href: "/portal/solicitudes", texto: "Solicitudes" },
+  { href: "/portal/operacion", texto: "Operación" },
+  { href: "/portal/flota", texto: "Flota" },
   { href: "/portal/configuracion", texto: "Configuración" },
 ];
 

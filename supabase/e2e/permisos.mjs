@@ -104,8 +104,8 @@ esperar((await rest("/empresas?select=id", ANON)).datos?.length === 0, "PostgRES
 esperar((await rest("/rpc/buscar_directorio", ANON, { metodo: "POST", json: { q: "" } })).estado >= 400, "PostgREST con clave anónima: no puede buscar en el directorio");
 esperar((await visitante.json("/api/cuenta/solicitudes", { metodo: "POST", json: { solicitud: { comuna: "Santiago", lineas: [{ productoId: "bid-20", cantidad: 5 }], frecuencia: "puntual" } } })).estado === 401,
   "solicitar cotización formal sin sesión responde 401");
-esperar((await visitante.pedir("/cotizar")).status === 200 && (await visitante.json("/api/cotizar", { metodo: "POST", json: { comuna: "Santiago", lineas: [{ productoId: "bid-20", cantidad: 10 }], frecuencia: "puntual" } })).cotizacion?.total === 31535,
-  "el cotizador público sigue entregando precios referenciales sin cuenta ($31.535 por 10 bidones)");
+esperar((await visitante.pedir("/cotizar")).status === 200 && (await visitante.json("/api/cotizar", { metodo: "POST", json: { comuna: "Santiago", lineas: [{ productoId: "bid-20", cantidad: 10 }], frecuencia: "puntual" } })).cotizacion?.total === 29750,
+  "el cotizador público sigue entregando precios referenciales sin cuenta ($29.750 por 10 bidones, precio real de empresas)");
 
 // ---------------------------------------------------------------------------
 console.log("\n== 2. Cliente que se registra en la web ==");
@@ -186,7 +186,8 @@ r = await mau.json(`/api/portal/cotizaciones/${idCot}`, { metodo: "PUT", json: {
 esperar(r.estado === 400, "el borrador no acepta montos enviados por el navegador", r);
 r = await mau.json(`/api/portal/cotizaciones/${idCot}`, { metodo: "PUT", json: { borrador: { lineas: [{ productoId: "bid-20", cantidad: 40, precioUnitarioNeto: 2500, descuentoPorcentaje: 5 }, { productoId: "dis-sob", cantidad: 1 }], comuna: "Ñuñoa", direccion: "Irarrázaval 1234", observaciones: "Entregar por bodega." } } });
 esperar(r.ok && r.calculo?.cotizacion?.total === 142_800, "el servidor calcula neto, descuento e IVA con el motor (total $142.800)", r.calculo?.cotizacion?.total ?? r);
-esperar(r.faltantes?.paraEmitir?.length === 0 && r.faltantes?.recomendados?.some((x) => x.includes("bancarios")), "informa datos recomendados faltantes (datos bancarios)", r.faltantes);
+esperar(r.faltantes?.paraEmitir?.length === 0 && r.faltantes?.recomendados?.includes("Giro") && !r.faltantes?.recomendados?.some((x) => x.includes("bancarios")),
+  "informa datos recomendados faltantes del cliente (los datos bancarios ya están configurados)", r.faltantes);
 let pdf = await mau.pedir(`/api/portal/cotizaciones/${idCot}/pdf`);
 let txt = textoPdf(Buffer.from(await pdf.arrayBuffer()), "borrador.pdf");
 esperar(pdf.status === 200 && pdf.headers.get("content-type") === "application/pdf" && /BORRADOR/.test(txt) && !/N° COT-/.test(txt), "vista previa del borrador en PDF, marcada como borrador y sin folio");
@@ -209,14 +210,15 @@ esperar(pdf.headers.get("cache-control")?.includes("no-store"), "el PDF no se gu
 for (const t of ["COTIZACIÓN", folio, "AGUA PURIFICADA RIOS DE", "77.169.576-0", "Ñuñoa Agua Limitada", "15.123.456-9", "Bidón 20 litros", "$2.500", "$30.000", "$148.750", "No es una factura"]) {
   esperar(txt.includes(t), `el PDF emitido contiene “${t}”`);
 }
-esperar(!/Datos para transferencia/.test(txt), "el PDF no inventa datos bancarios no configurados");
+esperar(/Datos para transferencia/.test(txt) && txt.includes("BancoEstado") && txt.includes("5070112215") && txt.includes("77.169.576-0"),
+  "el PDF muestra los datos bancarios reales configurados (BancoEstado, cuenta corriente 5070112215)");
 
 // Copia inmutable: cambiar catálogo y cliente no altera lo emitido
 sql("update productos set precio_neto = 9990 where sku = 'BID-20'");
 sql(`update empresas set razon_social = 'NOMBRE CAMBIADO' where id = '${idNunoa}'`);
 txt = textoPdf(Buffer.from(await (await mau.pedir(`/api/portal/cotizaciones/${idCot}/pdf`)).arrayBuffer()), "emitida2.pdf");
 esperar(txt.includes("Ñuñoa Agua Limitada") && txt.includes("$148.750") && !txt.includes("NOMBRE CAMBIADO") && !txt.includes("$9.990"), "cambios posteriores en catálogo o cliente no alteran el PDF emitido");
-sql("update productos set precio_neto = 2650 where sku = 'BID-20'");
+sql("update productos set precio_neto = 2500 where sku = 'BID-20'");
 sql(`update empresas set razon_social = 'Ñuñoa Agua Limitada' where id = '${idNunoa}'`);
 
 // Envío

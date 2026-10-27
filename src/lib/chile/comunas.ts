@@ -1,8 +1,7 @@
 /**
- * Las 52 comunas de la Región Metropolitana de Santiago.
- * La empresa informó despacho gratis a toda la Región Metropolitana.
- * Esta lista solo se usa para la semilla inicial; la cobertura vigente
- * se administra desde la tabla `coverage_communes` en el panel.
+ * Las 52 comunas de la Región Metropolitana de Santiago (referencia geográfica).
+ * No todas tienen reparto: ver COMUNAS_REPARTO. La cobertura vigente se administra
+ * en la tabla `cobertura_comunas` desde Portal › Operación.
  */
 export const COMUNAS_RM: readonly string[] = [
   // Provincia de Santiago
@@ -23,6 +22,19 @@ export const COMUNAS_RM: readonly string[] = [
   "Melipilla", "Alhué", "Curacaví", "María Pinto", "San Pedro",
   // Provincia Talagante
   "Talagante", "El Monte", "Isla de Maipo", "Padre Hurtado", "Peñaflor",
+] as const;
+
+/**
+ * Comunas con reparto informadas por la empresa el 26-10-2026 (36 comunas, despacho sin costo).
+ * Las demás comunas de la RM quedan registradas pero sin cobertura.
+ */
+export const COMUNAS_REPARTO: readonly string[] = [
+  "Buin", "Cerrillos", "Cerro Navia", "Colina", "Conchalí", "Estación Central",
+  "Huechuraba", "Independencia", "La Cisterna", "La Florida", "La Granja", "La Reina",
+  "Lampa", "Las Condes", "Lo Barnechea", "Lo Espejo", "Lo Prado", "Macul",
+  "Maipú", "María Pinto", "Ñuñoa", "Padre Hurtado", "Pedro Aguirre Cerda", "Peñaflor",
+  "Peñalolén", "Providencia", "Pudahuel", "Puente Alto", "Quilicura", "Quinta Normal",
+  "Recoleta", "Renca", "San Bernardo", "San Miguel", "Santiago", "Vitacura",
 ] as const;
 
 /** Normaliza nombres para comparar ("Ñuñoa" == "nunoa", "  LAS condes " == "las condes"). */

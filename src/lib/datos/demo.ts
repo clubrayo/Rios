@@ -9,7 +9,8 @@
  *
  * Debe mantenerse igual a supabase/seed.sql (lo verifica tests/demo.test.ts).
  */
-import { COMUNAS_RM } from "../chile/comunas";
+import { COMUNAS_REPARTO, COMUNAS_RM } from "../chile/comunas";
+import type { HorarioSemana } from "../chile/horario-semana";
 import type { Cobertura, ReglasComerciales, TramoDescuento } from "../pricing/types";
 import type { DatosEmpresa, FuenteDatos, ProductoCatalogo } from "./tipos";
 
@@ -26,16 +27,37 @@ export const EMPRESA_DEMO: DatosEmpresa = {
   sitioWeb: "https://riosdemanantiales.cl",
 };
 
+/** Horarios REALES informados el 26-10-2026. */
+export const HORARIO_REPARTO: HorarioSemana = {
+  "1": { inicio: "08:30", fin: "17:30" }, "2": { inicio: "08:30", fin: "17:30" }, "3": { inicio: "08:30", fin: "17:30" },
+  "4": { inicio: "08:30", fin: "17:30" }, "5": { inicio: "08:30", fin: "17:30" }, "6": { inicio: "09:00", fin: "14:00" },
+};
+export const HORARIO_ATENCION: HorarioSemana = {
+  "1": { inicio: "09:00", fin: "17:00" }, "2": { inicio: "09:00", fin: "17:00" }, "3": { inicio: "09:00", fin: "17:00" },
+  "4": { inicio: "09:00", fin: "17:00" }, "5": { inicio: "09:00", fin: "17:00" }, "6": { inicio: "09:00", fin: "12:00" },
+};
+
+/**
+ * Precios a domicilio (FINALES, IVA incluido) y envases, informados el 26-10-2026.
+ * El envase es retornable: recambio obligatorio o compra de envase nuevo, sin garantía.
+ */
+export const PRECIOS_HOGAR: Record<string, { precioFinal: number; envaseFinal: number; envaseNetoEmpresa: number }> = {
+  "BID-20": { precioFinal: 2500, envaseFinal: 2600, envaseNetoEmpresa: 2500 },
+  "BID-10": { precioFinal: 1600, envaseFinal: 2100, envaseNetoEmpresa: 2100 },
+};
+
 export const REGLAS_DEMO: ReglasComerciales = {
   tasaIva: 0.19,
   vigenciaDias: 15,
   anticipacionHoras: 24,
+  // Horario REAL (26-10-2026): L-V 08:30-17:30 y sábado 09:00-14:00. Las horas enteras son referencia general.
   horaInicioEntrega: 8,
-  horaFinEntrega: 17,
-  diasEntrega: [1, 2, 3, 4, 5],
+  horaFinEntrega: 18,
+  horarioEntrega: HORARIO_REPARTO,
+  diasEntrega: [1, 2, 3, 4, 5, 6],
   fechasSinEntrega: [],
   pedidoMinimoNeto: 0,
-  pedidoMinimoUnidades: 0,
+  pedidoMinimoUnidades: 10, // empresas: 10 bidones de cualquier formato (real)
   cantidadMaximaAutonomaPorLinea: 500,
   montoMaximoAutonomoNeto: 3_000_000,
   mediosPago: ["transferencia", "efectivo"],
@@ -68,10 +90,10 @@ const p = (
 });
 
 export const PRODUCTOS_DEMO: ProductoCatalogo[] = [
-  // Precios reales informados por la empresa el 08-10-2026 (neto, + IVA).
-  p("bid-20", "BID-20", "Bidón 20 litros", "bidon", 2650,
+  // Precios reales para empresas informados el 26-10-2026 (neto, + IVA).
+  p("bid-20", "BID-20", "Bidón 20 litros", "bidon", 2500,
     "Agua purificada en bidón de 20 L.", "Oficinas, salas de espera y equipos de trabajo.", false),
-  p("bid-10", "BID-10", "Bidón 10 litros", "bidon", 1900,
+  p("bid-10", "BID-10", "Bidón 10 litros", "bidon", 1600,
     "Agua purificada en bidón de 10 L, más fácil de levantar y cambiar.", "Espacios pequeños o donde se prefiere un formato liviano.", false),
   // Precios de DEMOSTRACIÓN, pendientes de confirmar.
   p("dis-sob", "DIS-SOB", "Dispensador de sobremesa", "dispensador", 25000,
@@ -84,10 +106,11 @@ export const PRODUCTOS_DEMO: ProductoCatalogo[] = [
     "Bomba portátil recargable por USB que se instala sobre el bidón.", "Puntos sin enchufe cercano o uso ocasional."),
 ];
 
+// Las 52 comunas quedan registradas; solo las de reparto (informadas el 26-10-2026) tienen cobertura.
 export const COBERTURAS_DEMO: Cobertura[] = COMUNAS_RM.map((comuna) => ({
   comuna,
   costoDespachoNeto: 0,
-  activa: true,
+  activa: COMUNAS_REPARTO.includes(comuna),
 }));
 
 export const TRAMOS_DEMO: TramoDescuento[] = [];

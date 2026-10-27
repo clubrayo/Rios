@@ -35,6 +35,28 @@ Es un cambio mayor, pero todavía no existe código de Next en el proyecto (las 
 `package.json` declara `"engines": { "node": ">=20.19.0 <21 || >=22.12.0" }`, que es el mínimo de Vite 8.
 Recomendado: **Node 22 LTS o 24 LTS**.
 
+## Actualización de seguridad (26-10-2026)
+
+`npm audit` reportó avisos nuevos publicados después de la entrega del 21-10:
+
+| Paquete | Antes | Ahora | Aviso | Cambio |
+|---|---|---|---|---|
+| `next` | 16.4.0 | **16.4.3** | Crítico: ejecución remota de código en la optimización de imágenes con SVG (GHSA-2464-fhr4-w9xw) y en funciones `use cache` (GHSA-673q-mjm6-r5xr); denegación de servicio con Server Actions (GHSA-p3m5-59mp-jv5r). Next 16.4.0 además detiene `next build` por esta razón | Versión de corrección, sin cambios de código |
+| `zod` | 3.25.76 | **4.6.7** | Alto: consumo de memoria al validar colecciones grandes (GHSA-mrhx-c7xc-m3w5). No hay corrección para Zod 3 | Versión mayor, migrada a mano (no con `audit fix --force`) |
+
+Cambios por Zod 4, revisados uno a uno:
+- `required_error` / `errorMap` → `error` (formulario de pedidos).
+- `z.record(valor)` → `z.record(clave, valor)` (eventos de cotización).
+- Edición de contactos: en Zod 4 un valor por defecto dentro de un campo opcional sí se aplica, por lo que una edición parcial habría cambiado el tipo a “empresa”. El esquema de edición ahora se arma sin el default; una prueba lo verifica (solo cambia lo enviado).
+- Los demás valores por defecto están en esquemas completos (borrador de cotización) y no cambian de comportamiento.
+
+Resultado: `found 0 vulnerabilities`.
+
+## Etapa 4 (21-10-2026)
+
+- `vitest` 4.1.11 → **4.1.12** (versión de corrección). `npm audit` reportó dos avisos moderados nuevos en `@vitest/mocker` ≤ 4.1.11 (GHSA-qxg6-89mg-rqv8 y GHSA-xp26-3454-mjgp). Es una dependencia de desarrollo (no llega al sitio publicado). Se actualizó dentro de la misma versión mayor, sin `audit fix --force`. Resultado: `found 0 vulnerabilities`.
+- No se agregaron dependencias de producción: mapas (OpenRouteService) se llama con `fetch`; el PDF del manifiesto usa `pdf-lib`.
+
 ## Aviso sobre npm 10 al agregar paquetes
 
 npm 10.9.x tiene un error interno (`Cannot read properties of null (reading 'edgesOut')`) al **resolver desde cero** las dependencias de Vitest 4. Por eso el lockfile se generó con npm 11.21.
@@ -48,4 +70,4 @@ El lockfile incluye los binarios nativos de Windows x64 (`@next/swc-win32-x64-ms
 
 ## Sin cambios
 
-Motor de cotizaciones (`src/lib/pricing`), utilidades (`src/lib/chile`), pruebas y migraciones SQL: idénticos a la Etapa 1.
+Motor de cotizaciones (`src/lib/pricing`) y las migraciones SQL de etapas anteriores: sin cambios. La Etapa 4 agrega una migración nueva.

@@ -12,7 +12,7 @@
 
 El rol de propietario **no** se obtiene registrándose ni escribiendo un nombre: se asigna una sola vez, desde SQL, a una cuenta concreta.
 
-**Necesito el correo con que Mauricio ingresará.** Entre los correos entregados está `mrios@riosdemanantiales.cl`, pero no supuse que sea el suyo: confírmalo antes del paso 3.
+**Cuenta de Mauricio (confirmada el 26-10-2026): `mrios@riosdemanantiales.cl`.**
 
 1. **Proyecto Supabase.** Crea el proyecto y aplica la base:
    ```bash
@@ -21,13 +21,13 @@ El rol de propietario **no** se obtiene registrándose ni escribiendo un nombre:
    ```
    Luego ejecuta `supabase/seed.sql` en el editor SQL. (No apliques `supabase/tests/stub_supabase.sql`: es solo para pruebas locales.)
 2. **Autenticación** (Authentication › URL Configuration): Site URL `https://riosdemanantiales.cl` y en Redirect URLs agrega `https://riosdemanantiales.cl/auth/confirmar` (y `http://localhost:3000/auth/confirmar` para pruebas). Deja activa la confirmación de correo.
-3. **Crear la cuenta** en Authentication › Users › *Add user* › *Create new user*, con el correo de Mauricio y una contraseña segura, marcando *Auto Confirm User*.
+3. **Crear la cuenta** en Authentication › Users › *Add user* › *Create new user*, con `mrios@riosdemanantiales.cl` y una contraseña segura, marcando *Auto Confirm User*.
 4. **Asignar el rol** en el editor SQL:
    ```sql
-   select asignar_propietario('CORREO_DE_MAURICIO', 'Mauricio Ríos');
+   select asignar_propietario('mrios@riosdemanantiales.cl', 'Mauricio Ríos');
    ```
    La función solo la puede ejecutar el administrador de la base; la API la rechaza para cualquier usuario.
-5. **Variables** en `.env.local` (o en Vercel): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Reinicia la app.
+5. **Variables** en `.env.local` (o en Netlify): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Reinicia la app.
 6. **Probar:** entra a `/ingresar` con esa cuenta; debe llevarte a `/portal`.
 
 Para quitar el acceso: `select quitar_propietario('CORREO');`
