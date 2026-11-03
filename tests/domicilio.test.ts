@@ -101,60 +101,78 @@ describe("cálculo del pedido a domicilio (paridad con cotizar_pedido_domicilio)
 });
 
 describe("calendario configurable con horario por día", () => {
-  // Horario real: L-V 08:30-17:30, sábado 09:00-14:00; sin reparto el domingo.
-  const cal: Calendario = { diasEntrega: [1, 2, 3, 4, 5, 6], sinEntrega: ["2026-12-08"], extra: [], horario: HORARIO_REPARTO, anticipacionHoras: 24, horaFinEntrega: 18, zona: "America/Santiago" };
+  // Horario real (03-11-2026): atención y reparto L-V 08:30-17:30; sin sábados, domingos ni feriados.
+  const cal: Calendario = { diasEntrega: [1, 2, 3, 4, 5], sinEntrega: ["2026-12-08", "2027-06-28"], extra: [], horario: HORARIO_REPARTO, anticipacionHoras: 24, horaFinEntrega: 18, zona: "America/Santiago" };
 
-  it("un feriado gana sobre el día habitual; el domingo no hay reparto", () => {
+  it("un feriado gana sobre el día habitual; sábado y domingo no hay reparto", () => {
     expect(esDiaOperativo("2026-12-07", cal)).toBe(true);
-    expect(esDiaOperativo("2026-12-08", cal)).toBe(false); // feriado
+    expect(esDiaOperativo("2026-12-08", cal)).toBe(false); // feriado (martes)
+    expect(esDiaOperativo("2026-12-12", cal)).toBe(false); // sábado
     expect(esDiaOperativo("2026-12-13", cal)).toBe(false); // domingo
-    expect(esDiaOperativo("2026-12-12", cal)).toBe(true); // sábado
   });
 
-  it("NO_ENTREGADO el sábado pasa al lunes; antes de un feriado, al día siguiente operativo", () => {
-    expect(siguienteDiaOperativo("2026-12-12", cal)).toBe("2026-12-14");
+  it("NO_ENTREGADO: viernes → lunes; viernes antes de un lunes feriado → martes (igual que la prueba SQL)", () => {
+    expect(siguienteDiaOperativo("2026-12-11", cal)).toBe("2026-12-14");
     expect(siguienteDiaOperativo("2026-12-07", cal)).toBe("2026-12-09");
+    expect(siguienteDiaOperativo("2027-06-25", cal)).toBe("2027-06-29");
   });
 
-  it("primera fecha: 24 h y la hora de término de ESE día (17:30 L-V, 14:00 sábado) — igual que la prueba SQL", () => {
-    expect(primeraFechaEntrega(new Date("2027-01-08T16:00:00Z"), cal)).toBe("2027-01-09"); // vie 13:00 → sáb 13:00 < 14:00
-    expect(primeraFechaEntrega(new Date("2027-01-08T18:00:00Z"), cal)).toBe("2027-01-11"); // vie 15:00 → sáb 15:00 → lunes
+  it("primera fecha: 24 h y la hora de término del día (17:30); viernes tarde, sábado y lunes feriado — igual que la prueba SQL", () => {
     expect(primeraFechaEntrega(new Date("2027-01-07T20:00:00Z"), cal)).toBe("2027-01-08"); // jue 17:00 → vie 17:00 < 17:30
-    expect(primeraFechaEntrega(new Date("2027-01-07T20:45:00Z"), cal)).toBe("2027-01-09"); // jue 17:45 → vie 17:45 → sábado
+    expect(primeraFechaEntrega(new Date("2027-01-07T20:45:00Z"), cal)).toBe("2027-01-11"); // jue 17:45 → vie 17:45 → lunes
+    expect(primeraFechaEntrega(new Date("2027-01-08T20:45:00Z"), cal)).toBe("2027-01-11"); // vie 17:45 → sáb → lunes
+    expect(primeraFechaEntrega(new Date("2027-01-09T13:00:00Z"), cal)).toBe("2027-01-11"); // sáb 10:00 → dom → lunes
+    expect(primeraFechaEntrega(new Date("2027-06-25T22:00:00Z"), cal)).toBe("2027-06-29"); // vie 18:00, lunes 28 feriado → martes
   });
 
-  it("solo ofrece fechas operativas dentro del máximo de reserva", () => {
+  it("solo ofrece fechas operativas (sin sábados, domingos ni feriados) dentro del máximo de reserva", () => {
     const f = fechasDisponibles(new Date("2026-12-03T12:00:00Z"), cal, 7).map((x) => x.fecha);
-    expect(f).toEqual(["2026-12-04", "2026-12-05", "2026-12-07", "2026-12-09", "2026-12-10"]);
+    expect(f).toEqual(["2026-12-04", "2026-12-07", "2026-12-09", "2026-12-10"]);
   });
 
   it("describe el horario agrupando días iguales", () => {
-    expect(describirHorario(HORARIO_REPARTO)).toBe("lunes a viernes de 08:30 a 17:30 y sábados de 09:00 a 14:00");
-    expect(describirHorario(HORARIO_ATENCION, true)).toBe("lun a vie 09:00–17:00 · sáb 09:00–12:00");
+    expect(describirHorario(HORARIO_REPARTO)).toBe("lunes a viernes de 08:30 a 17:30");
+    expect(describirHorario(HORARIO_ATENCION, true)).toBe("lun a vie 08:30–17:30");
+    expect(describirHorario({ "1": { inicio: "08:30", fin: "17:30" }, "6": { inicio: "09:00", fin: "14:00" } })).toBe("lunes de 08:30 a 17:30 y sábados de 09:00 a 14:00");
     expect(describirHorario({})).toBeNull();
   });
 });
 
-describe("mensaje de siguiente paso según horario de atención (L-V 09:00-17:00, sáb 09:00-12:00)", () => {
+describe("mensaje de siguiente paso según horario de atención (L-V 08:30-17:30, sin feriados)", () => {
   const atencion = HORARIO_ATENCION;
 
-  it("sábado después de las 12:00: el contacto es el lunes a las 09:00", () => {
-    const sabado = new Date("2026-10-24T16:00:00Z"); // sábado 13:00 en Santiago
-    const e = estadoAtencion(atencion, sabado);
-    expect(e).toMatchObject({ configurado: true, abierto: false, proximaFecha: "2026-10-26", proximaHora: "09:00" });
-    const s = siguientePaso({ numero: "PD-2026-000001", medioPago: "efectivo", atencion, ahora: sabado, hayDatosTransferencia: false });
-    expect(s.pasos.join(" ")).toMatch(/fuera del horario de atención.*lunes 26 de octubre desde las 09:00/);
-    expect(s.pasos.join(" ")).toMatch(/pendiente de confirmación/);
+  it("viernes después de las 17:30: será atendido el lunes a partir de las 08:30", () => {
+    const viernes = new Date("2026-11-06T21:00:00Z"); // viernes 18:00 en Santiago
+    expect(estadoAtencion(atencion, viernes)).toMatchObject({ configurado: true, abierto: false, proximaFecha: "2026-11-09", proximaHora: "08:30", esHoy: false });
+    const s = siguientePaso({ numero: "PD-2026-000001", medioPago: "efectivo", atencion, ahora: viernes, hayDatosTransferencia: false });
+    const texto = s.pasos.join(" ");
+    expect(texto).toMatch(/fuera de nuestro horario de atención \(lunes a viernes de 08:30 a 17:30\)/);
+    expect(texto).toMatch(/será atendido el siguiente día hábil, lunes 9 de noviembre, a partir de las 08:30/);
+    expect(texto).toMatch(/pendiente de confirmación/);
   });
 
-  it("sábado a las 11:00 está abierto; viernes 17:30 ya cerró; un feriado se salta", () => {
-    expect(estadoAtencion(atencion, new Date("2026-10-24T14:00:00Z"))).toEqual({ configurado: true, abierto: true });
-    expect(estadoAtencion(atencion, new Date("2026-10-23T20:30:00Z"))).toMatchObject({ abierto: false, proximaFecha: "2026-10-24" });
-    expect(estadoAtencion(atencion, new Date("2026-12-07T21:00:00Z"), "America/Santiago", ["2026-12-08"])).toMatchObject({ proximaFecha: "2026-12-09" });
+  it("sábado: no hay atención; se atiende el lunes (o el martes si el lunes es feriado)", () => {
+    expect(estadoAtencion(atencion, new Date("2026-11-07T14:00:00Z"))).toMatchObject({ abierto: false, proximaFecha: "2026-11-09", proximaHora: "08:30" });
+    const sabadoAntesDeFeriado = new Date("2027-06-26T15:00:00Z");
+    expect(estadoAtencion(atencion, sabadoAntesDeFeriado, "America/Santiago", ["2027-06-28"])).toMatchObject({ abierto: false, proximaFecha: "2027-06-29" });
+    const s = siguientePaso({ numero: "PD-2027-000001", medioPago: "efectivo", atencion, ahora: sabadoAntesDeFeriado, feriados: ["2027-06-28"], hayDatosTransferencia: false });
+    expect(s.pasos.join(" ")).toMatch(/martes 29 de junio, a partir de las 08:30/);
   });
 
-  it("antes de abrir el mismo día dice 'hoy'; sin horario no promete hora", () => {
-    expect(estadoAtencion(atencion, new Date("2026-10-22T10:00:00Z"))).toMatchObject({ abierto: false, esHoy: true });
+  it("lunes feriado en horario hábil: cerrado, se atiende el martes", () => {
+    expect(estadoAtencion(atencion, new Date("2027-06-28T14:00:00Z"), "America/Santiago", ["2027-06-28"])).toMatchObject({ abierto: false, proximaFecha: "2027-06-29", proximaHora: "08:30" });
+  });
+
+  it("dentro del horario está abierto; a las 17:30 ya cerró", () => {
+    expect(estadoAtencion(atencion, new Date("2026-11-04T12:00:00Z"))).toEqual({ configurado: true, abierto: true }); // mié 09:00
+    expect(estadoAtencion(atencion, new Date("2026-11-04T20:29:00Z"))).toEqual({ configurado: true, abierto: true }); // mié 17:29
+    expect(estadoAtencion(atencion, new Date("2026-11-04T20:30:00Z"))).toMatchObject({ abierto: false, proximaFecha: "2026-11-05" }); // mié 17:30
+  });
+
+  it("antes de abrir el mismo día dice 'hoy a partir de las 08:30'; sin horario no promete hora", () => {
+    const temprano = new Date("2026-11-04T10:00:00Z"); // mié 07:00
+    expect(estadoAtencion(atencion, temprano)).toMatchObject({ abierto: false, esHoy: true, proximaHora: "08:30" });
+    expect(siguientePaso({ numero: "X", medioPago: "efectivo", atencion, ahora: temprano, hayDatosTransferencia: false }).pasos.join(" ")).toMatch(/hoy a partir de las 08:30/);
     expect(estadoAtencion(null, new Date())).toEqual({ configurado: false });
     expect(describirAtencion(null)).toBeNull();
   });

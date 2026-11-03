@@ -21,13 +21,15 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
   const hoy = aLocal(new Date()).fecha;
   const fecha = pedida && esFechaValida(pedida) ? pedida : hoy;
 
-  const [rutas, pendRes, sinConf, ejec, vehs] = await Promise.all([
+  const [rutas, pendRes, sinConf, ejec, vehs, noOp] = await Promise.all([
     listarRutas(sb, fecha, fecha),
     sb.rpc("pedidos_sin_asignar", { p_fecha: fecha }),
     sb.from("pedidos_domicilio").select("id", { count: "exact", head: true }).eq("fecha_programada", fecha).eq("estado", "SOLICITADO").eq("confirmacion", "pendiente"),
     sb.from("ejecuciones_planificacion").select("id, origen, iniciada_en, estado, asignados, sin_asignar, sin_confirmar, observaciones").eq("fecha", fecha).order("iniciada_en", { ascending: false }).limit(5),
     sb.from("vehiculos").select("id, nombre").eq("activo", true).order("nombre"),
+    sb.rpc("motivo_dia_no_operativo", { f: fecha }),
   ]);
+  const diaNoOperativo = (noOp.data as string | null) ?? null;
   for (const r of [pendRes, ejec, vehs]) {
     const e = traducirError(r.error);
     if (e) throw e;
@@ -50,6 +52,11 @@ export default async function Reparto({ searchParams }: { searchParams: Promise<
         <span className="ml-auto font-display text-xl font-bold">{fechaLarga(fecha)}{fecha === hoy && " (hoy)"}</span>
       </form>
 
+      {diaNoOperativo && (
+        <p role="note" className="mb-6 rounded-xl bg-aviso p-4 text-aviso-texto">
+          <strong>Día sin atención ni reparto:</strong> {diaNoOperativo}. La planificación (automática de las 00:30 o manual) registra el motivo y termina sin crear rutas ni asignar pedidos.
+        </p>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <section>

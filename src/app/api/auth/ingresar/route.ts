@@ -18,8 +18,8 @@ export async function POST(req: Request) {
     const { error } = await sb.auth.signInWithPassword({ email: d.data.correo.toLowerCase(), password: d.data.clave });
     if (error) return fallo(401, error.code === "email_not_confirmed" ? "Confirma tu correo antes de ingresar." : "Correo o contraseña incorrectos.");
     // El destino depende del rol guardado en la base, no de lo que diga el usuario.
-    const [prop, rep] = await Promise.all([sb.rpc("es_propietario"), sb.rpc("es_repartidor")]);
-    const destino = destinoPorRol({ esPropietario: prop.data === true, esRepartidor: rep.data === true }, d.data.siguiente ?? null);
+    const [prop, rep, ven] = await Promise.all([sb.rpc("es_propietario"), sb.rpc("es_repartidor"), sb.rpc("es_vendedor")]);
+    const destino = destinoPorRol({ esPropietario: prop.data === true, esRepartidor: rep.data === true, esVendedor: ven.data === true }, d.data.siguiente ?? null);
     return ok({ destino });
   } catch (e) {
     return manejarError(e);

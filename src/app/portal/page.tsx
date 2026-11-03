@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { paginaPropietario } from "@/lib/auth/servidor";
 import { listarCotizaciones, listarSolicitudes, listarVinculos } from "@/lib/portal/repo";
-import { contarPendientes } from "@/lib/domicilio/gestion";
+import { contarPendientes, pedidosFechaNoOperativa } from "@/lib/domicilio/gestion";
 import { Buscador } from "@/components/portal/FilaCliente";
 import { TablaCotizaciones } from "@/components/portal/TablaCotizaciones";
 import { Titulo } from "@/components/portal/ui";
@@ -10,16 +10,18 @@ export default async function InicioPortal() {
   const a = await paginaPropietario("/portal");
   if ("noConfigurado" in a) return null;
   await a.supabase.rpc("marcar_cotizaciones_vencidas");
-  const [recientes, solicitudes, vinculos, pedidos] = await Promise.all([
+  const [recientes, solicitudes, vinculos, pedidos, noOperativos] = await Promise.all([
     listarCotizaciones(a.supabase, { limite: 200 }),
     listarSolicitudes(a.supabase, "pendiente"),
     listarVinculos(a.supabase),
     contarPendientes(a.supabase),
+    pedidosFechaNoOperativa(a.supabase),
   ]);
   const cuenta = (e: string) => recientes.filter((c) => c.estado === e).length;
   const indicadores = [
     { texto: "Pedidos por confirmar", n: pedidos.porConfirmar, href: "/portal/pedidos?estado=SOLICITADO&confirmacion=pendiente" },
     { texto: "Comprobantes por revisar", n: pedidos.enRevision, href: "/portal/pedidos?estado=SOLICITADO&pago=en_revision" },
+    ...(noOperativos.length ? [{ texto: "Pedidos en días sin reparto (revisar)", n: noOperativos.length, href: "/portal/pedidos#fechas-no-operativas" }] : []),
     { texto: "Borradores", n: cuenta("borrador"), href: "/portal/cotizaciones?estado=borrador" },
     { texto: "Emitidas sin enviar", n: cuenta("emitida"), href: "/portal/cotizaciones?estado=emitida" },
     { texto: "Enviadas sin respuesta", n: cuenta("enviada"), href: "/portal/cotizaciones?estado=enviada" },

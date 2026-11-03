@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COBERTURAS_DEMO, EMPRESA_DEMO, HORARIO_ATENCION, HORARIO_REPARTO, PRECIOS_HOGAR, PRODUCTOS_DEMO, REGLAS_DEMO } from "@/lib/datos/demo";
+import { COBERTURAS_DEMO, EMPRESA_DEMO, FERIADOS_CHILE, HORARIO_ATENCION, HORARIO_REPARTO, PRECIOS_HOGAR, PRODUCTOS_DEMO, REGLAS_DEMO } from "@/lib/datos/demo";
 import { validarRut } from "@/lib/chile/rut";
 import { COMUNAS_REPARTO } from "@/lib/chile/comunas";
 import { categoriasConPrecioDemo } from "@/lib/datos/publico";
@@ -37,13 +37,22 @@ describe("datos DEMO coherentes con supabase/seed.sql", () => {
     expect(enMig).toEqual([...COMUNAS_REPARTO].sort());
   });
 
-  it("mismos horarios por día que la semilla y la migración", () => {
-    const mig = readFileSync(new URL("../supabase/migrations/20261026000002_datos_comerciales_hogar.sql", import.meta.url), "utf8");
+  it("mismo horario L-V 08:30-17:30 (sin sábado) que la semilla y la migración", () => {
+    const mig = readFileSync(new URL("../supabase/migrations/20261103000002_horario_lunes_viernes.sql", import.meta.url), "utf8");
     expect(REGLAS_DEMO.horarioEntrega).toEqual(HORARIO_REPARTO);
+    expect(Object.keys(HORARIO_REPARTO)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(HORARIO_ATENCION).toEqual(HORARIO_REPARTO);
     for (const texto of [seed, mig]) {
       expect(texto).toContain(`'${JSON.stringify(HORARIO_REPARTO).replaceAll('","', '","')}'`.replace(/\s/g, ""));
       expect(texto).toContain(`'${JSON.stringify(HORARIO_ATENCION)}'`);
     }
+  });
+
+  it("los feriados del modo DEMO son los mismos que carga la migración", () => {
+    const mig = readFileSync(new URL("../supabase/migrations/20261026000002_datos_comerciales_hogar.sql", import.meta.url), "utf8");
+    const enMig = [...mig.matchAll(/\('(\d{4}-\d{2}-\d{2})', 'Feriado/g)].map((m) => m[1]);
+    expect(FERIADOS_CHILE).toEqual(enMig);
+    expect(REGLAS_DEMO.fechasSinEntrega).toEqual(FERIADOS_CHILE);
   });
 
   it("mismas reglas comerciales informadas por la empresa", () => {
@@ -55,7 +64,7 @@ describe("datos DEMO coherentes con supabase/seed.sql", () => {
       anticipacionHoras: 24,
       horaInicioEntrega: 8,
       horaFinEntrega: 18,
-      diasEntrega: [1, 2, 3, 4, 5, 6],
+      diasEntrega: [1, 2, 3, 4, 5],
       pedidoMinimoUnidades: 10,
       plazoCreditoDias: 30,
       mediosPago: ["transferencia", "efectivo"],

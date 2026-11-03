@@ -84,9 +84,11 @@ select pg_temp.esperar((select retornable and precio_envase_neto = 2500 and prec
   and (select retornable and precio_envase_neto = 2100 and precio_domicilio = 1600 and precio_envase_domicilio = 2100 from productos where sku = 'BID-10'),
   'semilla: envases retornables; precios a domicilio finales (20 L $2.500, +$2.600 envase; 10 L $1.600, +$2.100 envase)');
 select pg_temp.esperar((select precio_domicilio is null from productos where sku = 'DIS-SOB'), 'semilla: dispensadores sin precio a domicilio (por confirmar)');
-select pg_temp.esperar((select dias_entrega = '{1,2,3,4,5,6}' and hora_inicio_entrega = 8 and hora_fin_entrega = 18 and calendario_confirmado and pedido_minimo_unidades = 10
-  and horario_reparto -> '6' ->> 'fin' = '14:00' and horario_atencion_telefonica -> '6' ->> 'fin' = '12:00' from configuracion),
-  'semilla: reparto L-V 08:30-17:30 y sábado 09:00-14:00 (días derivados del horario), atención hasta las 12:00 el sábado, mínimo empresas 10');
+select pg_temp.esperar((select dias_entrega = '{1,2,3,4,5}' and hora_inicio_entrega = 8 and hora_fin_entrega = 18 and calendario_confirmado and pedido_minimo_unidades = 10
+  and horario_reparto -> '6' is null and horario_atencion_telefonica -> '6' is null
+  and horario_reparto -> '1' ->> 'inicio' = '08:30' and horario_reparto -> '5' ->> 'fin' = '17:30'
+  and horario_atencion_telefonica = horario_reparto and zona_horaria = 'America/Santiago' from configuracion),
+  'semilla: atención y reparto L-V 08:30-17:30 (sin sábado; días derivados del horario), zona America/Santiago, mínimo empresas 10');
 select pg_temp.esperar((select count(*) from fechas_sin_entrega where fecha between '2026-10-27' and '2027-12-31') = 21
   and exists (select 1 from fechas_sin_entrega where fecha = '2027-06-28') and exists (select 1 from fechas_sin_entrega where fecha = '2027-09-17'),
   'feriados nacionales de Chile cargados (resto de 2026 y 2027, con los trasladados a lunes)');
@@ -98,12 +100,20 @@ select pg_temp.esperar((select count(*) = 1 and min(capacidad_unidades) = 120 an
 select pg_temp.falla($$update configuracion set horario_reparto = '{"8":{"inicio":"09:00","fin":"10:00"}}'$$, 'horario con un día inexistente rechazado');
 select pg_temp.falla($$update configuracion set horario_reparto = '{"1":{"inicio":"18:00","fin":"09:00"}}'$$, 'horario que termina antes de empezar rechazado');
 select pg_temp.falla($$update configuracion set horario_reparto = '{}'$$, 'no se puede dejar sin días de reparto');
--- Corte por día: el sábado termina a las 14:00. Un pedido listo un sábado 13:00 entra ese sábado; a las 15:00 pasa al lunes (si no es feriado).
-select pg_temp.esperar(primera_fecha_entrega('2027-01-08 13:00-03'::timestamptz) = '2027-01-09'
-  and primera_fecha_entrega('2027-01-08 15:00-03'::timestamptz) = '2027-01-11'
-  and primera_fecha_entrega('2027-01-07 17:00-03'::timestamptz) = '2027-01-08'
-  and primera_fecha_entrega('2027-01-07 17:45-03'::timestamptz) = '2027-01-09',
-  'primera fecha con 24 h de anticipación y la hora de término de cada día (17:30 L-V, 14:00 sábado)');
+-- Corte por día (L-V hasta las 17:30) con 24 h de anticipación; sin sábados, domingos ni feriados.
+select pg_temp.esperar(primera_fecha_entrega('2027-01-07 17:00-03'::timestamptz) = '2027-01-08'
+  and primera_fecha_entrega('2027-01-07 17:45-03'::timestamptz) = '2027-01-11',
+  'primera fecha con 24 h de anticipación y la hora de término del día (17:30): el jueves 17:45 pasa al lunes');
+select pg_temp.esperar(primera_fecha_entrega('2027-01-08 17:45-03'::timestamptz) = '2027-01-11'
+  and primera_fecha_entrega('2027-01-09 10:00-03'::timestamptz) = '2027-01-11',
+  'viernes después de las 17:30 y sábado: la primera entrega es el lunes (no hay reparto sábado ni domingo)');
+select pg_temp.esperar(primera_fecha_entrega('2027-06-25 18:00-04'::timestamptz) = '2027-06-29'
+  and siguiente_dia_operativo('2027-06-25') = '2027-06-29' and not es_dia_operativo('2027-06-28'),
+  'lunes feriado (28-06-2027): un pedido del viernes después de las 17:30 y el siguiente día operativo pasan al martes');
+select pg_temp.esperar(not es_dia_operativo('2027-01-09') and not es_dia_operativo('2027-01-10') and es_dia_operativo('2027-01-08')
+  and motivo_dia_no_operativo('2027-01-09') = 'No hay atención ni reparto los sábados'
+  and motivo_dia_no_operativo('2027-06-28') like 'Feriado:%' and motivo_dia_no_operativo('2027-01-08') is null,
+  'sábados, domingos y feriados no son operativos, con su motivo');
 select pg_temp.esperar(primera_fecha_entrega('2026-12-07 10:00-03'::timestamptz) = '2026-12-09', 'un feriado (8 de diciembre) se salta');
 select pg_temp.esperar((select bool_and(es_precio_demo) from productos where categoria = 'dispensador'), 'semilla: precios de dispensadores siguen marcados como demo');
 select pg_temp.esperar((select count(*) from historial_precios) = 6, 'historial de precios registrado al crear productos');
@@ -226,5 +236,6 @@ select pg_temp.esperar((select count(*) from historial_precios hp join productos
 
 \ir verificacion_portal.sql
 \ir verificacion_pedidos.sql
+\ir verificacion_ventas.sql
 
 \echo '=== TODAS LAS VERIFICACIONES DE BASE DE DATOS PASARON ==='

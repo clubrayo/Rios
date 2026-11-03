@@ -42,8 +42,12 @@ Permisos para otra persona (opcional, solo SQL): `select otorgar_permiso('correo
 
 ## Calendario
 
-- Reparto: lunes a viernes 08:30-17:30 y sábado 09:00-14:00. Si un pedido queda listo (24 h de anticipación) después de la hora de término de un día, pasa al siguiente día de reparto: p. ej. un pedido del viernes a las 15:00 se entrega desde el lunes.
-- Atención telefónica: lunes a viernes 09:00-17:00 y sábado 09:00-12:00. Fuera de ese horario el cliente ve cuándo lo llamarán.
+- **Atención y reparto: lunes a viernes de 08:30 a 17:30** (America/Santiago). Sin atención ni reparto sábados, domingos ni feriados, aunque el feriado caiga entre lunes y viernes (cambio del 03-11-2026, migración `20261103000002_horario_lunes_viernes.sql`; se eliminó el horario del sábado).
+- Si un pedido queda listo (24 h de anticipación) después de las 17:30 de un día, pasa al siguiente día operativo: un pedido del viernes después de las 17:30 o del sábado se entrega desde el lunes, o desde el martes si el lunes es feriado.
+- Fuera del horario, el formulario (público y de vendedores) y la confirmación avisan: *“Estamos fuera de nuestro horario de atención (lunes a viernes de 08:30 a 17:30). Tu pedido será atendido el siguiente día hábil, …, a partir de las 08:30.”*
+- El selector de fechas solo ofrece días operativos y la base rechaza cualquier otra fecha (formulario, vendedores, cambios de fecha).
+- Una entrega fallida (NO_ENTREGADO) se reagenda para el siguiente día operativo: si falla un viernes y el lunes es feriado, queda para el martes.
+- **Pedidos ya agendados en un día que dejó de ser operativo** (p. ej. sábados): no se cambian solos. Aparecen en *Portal › Pedidos* (y en el inicio) para que Mauricio los revise y use *Cambiar fecha*. Consulta SQL equivalente: `select * from pedidos_fecha_no_operativa();` (con la sesión de Mauricio).
 - Feriados: están cargados los nacionales del resto de 2026 y de 2027 (incluidos los que la ley traslada a lunes). **Agrega los de 2028 a fines de 2027** en *Operación › Feriados*, o cualquier feriado nuevo que se decrete.
 - Los días de reparto se derivan del horario por día (no hay dos configuraciones que puedan contradecirse).
 
@@ -87,6 +91,8 @@ Los ejes son independientes:
 ## Proceso de las 00:30 y el horario de Chile
 
 Chile continental cambia entre UTC-4 (invierno) y UTC-3 (verano) en fechas que el gobierno puede modificar por decreto. Por eso el proceso **no usa una hora UTC fija**:
+
+El flujo se ejecuta **todos los días** a las 00:30. Si la fecha que procesa no es operativa (sábado, domingo o feriado), la base registra la ejecución como *omitida* con el motivo (“Día no operativo: …”) y termina sin crear rutas ni asignar pedidos. Lo mismo vale para *Planificar ahora* en el portal.
 
 ### Opción recomendada: n8n Cloud (`digitalpyme.app.n8n.cloud`)
 

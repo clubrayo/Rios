@@ -6,7 +6,7 @@ Sitio comercial, portal de clientes, panel administrativo y agente de cotizacion
 **Estado: Etapa 4.** Sitio público con cotizador referencial, **pedidos a domicilio sin cuenta** (`/domicilio`),
 cuentas de clientes, **portal privado de Mauricio** (clientes, cotizaciones formales en PDF, pedidos, comprobantes,
 planificación de reparto, manifiestos, calendario y flota) y **portal del repartidor** (`/reparto`, para celular).
-Requiere Supabase (ver `docs/PORTAL.md` y `docs/OPERACION.md`).
+Requiere Supabase (ver `docs/PORTAL.md`, `docs/OPERACION.md` y `docs/VENTAS.md`).
 El asistente con IA y la facturación electrónica **aún no están operativos**. Ver `docs/PENDIENTES.md`.
 
 ## Puesta en marcha
@@ -67,7 +67,8 @@ docs/                   arquitectura, dependencias, pendientes
 | ✅ Funciona y está probado | Sitio en celular y escritorio, cotizador con IVA, cobertura de 36 comunas con reparto (lista real del 26-10-2026), 24 h de anticipación, horario 08–17, vigencia 15 días, rechazo de campos manipulados, límite de solicitudes, enlaces de WhatsApp |
 | ✅ Precios reales (26-10-2026) | Empresas: recarga 20 L $2.500 + IVA, 10 L $1.600 + IVA. Domicilio (IVA incluido): 20 L $2.500, 10 L $1.600; envase nuevo $2.600 / $2.100. Mínimos: 10 bidones empresas, 4 a domicilio |
 | ✅ Funciona y está probado (Supabase local) | Pedidos a domicilio sin cuenta, comprobantes privados en revisión, confirmación telefónica, calendario configurable, planificación idempotente con registro, manifiesto en PDF, portal del repartidor con cierres sin duplicados |
-| ✅ Horarios reales | Reparto L-V 08:30-17:30 y sáb 09:00-14:00; atención L-V 09:00-17:00 y sáb 09:00-12:00; feriados de Chile 2026-2027 |
+| ✅ Horarios reales | Atención y reparto L-V 08:30-17:30, sin sábados, domingos ni feriados (03-11-2026); feriados de Chile 2026-2027 |
+| ✅ Funciona y está probado (Supabase local) | Vendedores con portal propio (`/ventas`), pedidos atribuidos desde la sesión, comisión del 20 % sobre el total sin IVA (estimada / ganada / anulada con historial), tablero por período y vista de Mauricio (docs/VENTAS.md) |
 | ⚠️ Datos de demostración | Precios de dispensadores |
 | ⚠️ Orden de paradas | Aproximado (línea recta) o manual, rotulado como tal; por calles solo con OpenRouteService configurado |
 | ✅ Funciona y está probado (Supabase local) | Registro e ingreso, portal exclusivo del propietario, directorio con búsqueda por RUT, contactos sin cuenta, cotizaciones con folio, PDF, revisiones, historial |

@@ -30,11 +30,13 @@ export interface FilaPedidoLista {
   pago_estado: PagoEstado;
   medio_pago: MedioPago;
   geo_estado: GeoEstado;
+  /** web | vendedor | propietario */
+  origen: string;
   /** Ruta pendiente en la que está (si está asignado). */
   ruta: { id: string; numero: string } | null;
 }
 
-const COLUMNAS_LISTA = "id, numero, creado_en, fecha_solicitada, fecha_programada, solicitante_nombre, solicitante_telefono, destinatario_nombre, comuna, total, estado, confirmacion, metodo_confirmacion, pago_estado, medio_pago, geo_estado";
+const COLUMNAS_LISTA = "id, numero, creado_en, fecha_solicitada, fecha_programada, solicitante_nombre, solicitante_telefono, destinatario_nombre, comuna, total, estado, confirmacion, metodo_confirmacion, pago_estado, medio_pago, geo_estado, origen";
 
 export async function listarPedidos(sb: SupabaseClient, f: FiltrosPedidos, limite = 300): Promise<FilaPedidoLista[]> {
   let q = sb.from("pedidos_domicilio").select(COLUMNAS_LISTA).order("fecha_programada", { ascending: true }).order("numero").limit(limite);
@@ -137,6 +139,28 @@ export async function obtenerDetallePedido(sb: SupabaseClient, id: string): Prom
     intentos: (int.data ?? []) as DetallePedido["intentos"],
     rutasDeLaFecha: (rutasFecha.data ?? []) as DetallePedido["rutasDeLaFecha"],
   };
+}
+
+export interface PedidoFechaNoOperativa {
+  id: string;
+  numero: string;
+  fecha_programada: string;
+  motivo: string;
+  confirmacion: string;
+  solicitante_nombre: string;
+  comuna: string;
+  origen: string;
+}
+
+/**
+ * Pedidos vigentes con una fecha que ya no es operativa (p. ej. sábados agendados antes del
+ * cambio de horario). Solo para revisión: la fecha no se cambia automáticamente.
+ */
+export async function pedidosFechaNoOperativa(sb: SupabaseClient): Promise<PedidoFechaNoOperativa[]> {
+  const r = await sb.rpc("pedidos_fecha_no_operativa");
+  const e = traducirError(r.error);
+  if (e) throw e;
+  return (r.data ?? []) as PedidoFechaNoOperativa[];
 }
 
 export async function contarPendientes(sb: SupabaseClient) {

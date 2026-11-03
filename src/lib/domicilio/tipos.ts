@@ -128,6 +128,9 @@ export interface DatosPaginaDomicilio {
   anticipacionHoras: number;
   calendarioConfirmado: boolean;
   atencion: HorarioAtencion;
+  /** Feriados próximos (sin atención ni reparto) para avisar cuándo se atiende un pedido. */
+  feriados: string[];
+  zonaHoraria: string;
   fechas: FechaOfrecida[];
   /** Si la empresa cargó datos bancarios (se muestran solo en el seguimiento del pedido). */
   hayDatosTransferencia: boolean;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { datosPaginaDomicilio } from "@/lib/domicilio/servicio";
 import { describirAtencion } from "@/lib/domicilio/horario";
 import { describirHorario } from "@/lib/chile/horario-semana";
+import { textoDiasSinReparto } from "@/lib/datos/horario-publico";
 import { clp } from "@/lib/formato";
 import { FormularioPedido } from "@/components/domicilio/FormularioPedido";
 
@@ -38,7 +39,7 @@ export default async function Domicilio() {
           <div className="rounded-xl border border-celeste-borde bg-white p-4">
             <dt className="font-semibold">Días y horario de reparto</dt>
             <dd className="mt-1 text-marino-suave">
-              {horario ? `${horario[0]!.toUpperCase()}${horario.slice(1)}.` : "Por confirmar."} Sin reparto en feriados. Pide con al menos {d.anticipacionHoras} horas de anticipación.
+              {horario ? `${horario[0]!.toUpperCase()}${horario.slice(1)}.` : "Por confirmar."} {textoDiasSinReparto(d.horarioReparto)} Pide con al menos {d.anticipacionHoras} horas de anticipación.
               {!d.calendarioConfirmado && <span className="block text-xs text-aviso-texto">Calendario referencial: las fechas disponibles se muestran en el formulario.</span>}
             </dd>
           </div>
@@ -52,7 +53,7 @@ export default async function Domicilio() {
           </div>
           <div className="rounded-xl border border-celeste-borde bg-white p-4">
             <dt className="font-semibold">Confirmación</dt>
-            <dd className="mt-1 text-marino-suave">{atencion ? `Te llamamos para confirmar: ${atencion}.` : "Te llamamos en horario laboral para confirmar."} Si pagas por transferencia, puedes adjuntar el comprobante.</dd>
+            <dd className="mt-1 text-marino-suave">{atencion ? `Te llamamos para confirmar: ${atencion}. Si pides fuera de ese horario, te atendemos el siguiente día hábil desde las ${Object.values(d.atencion ?? {})[0]?.inicio ?? "08:30"}.` : "Te llamamos en horario laboral para confirmar."} Si pagas por transferencia, puedes adjuntar el comprobante.</dd>
           </div>
         </dl>
         {d.modo === "demo" && (

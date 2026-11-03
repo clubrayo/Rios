@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { obtenerFuente } from "@/lib/datos/fuente";
-import { conMayuscula, textoHorarioEntrega } from "@/lib/datos/horario-publico";
+import { conMayuscula, textoDiasSinReparto, textoHorarioEntrega } from "@/lib/datos/horario-publico";
 import { datosPaginaDomicilio } from "@/lib/domicilio/servicio";
 
 export const metadata: Metadata = { title: "Preguntas frecuentes" };
@@ -14,7 +14,7 @@ export default async function Preguntas() {
   const preguntas = [
     { p: "¿A qué comunas despachan?", r: `A ${comunas.length} comunas de la Región Metropolitana, sin costo de despacho: ${comunas.join(", ")}.` },
     { p: "¿Con cuánta anticipación debo pedir?", r: `Con al menos ${reglas.anticipacionHoras} horas de anticipación.` },
-    { p: "¿En qué horario entregan?", r: `${conMayuscula(textoHorarioEntrega(reglas))}. No hay reparto en feriados.` },
+    { p: "¿En qué horario entregan?", r: `${conMayuscula(textoHorarioEntrega(reglas))}. ${textoDiasSinReparto(reglas.horarioEntrega)} Si pides fuera de ese horario, tu pedido se atiende el siguiente día hábil.` },
     { p: "¿Los precios incluyen IVA?", r: `Para empresas, los precios publicados son netos y al cotizar se agrega el IVA de ${Math.round(reglas.tasaIva * 100)} %. Los pedidos a domicilio se cobran con IVA incluido.` },
     { p: "¿Los bidones son retornables?", r: "Sí. Por cada bidón entregas un envase vacío. Si no tienes envase para cambiar, se cobra un envase nuevo. No se cobra garantía por el envase." },
     { p: "¿Hay pedido mínimo?", r: [reglas.pedidoMinimoUnidades > 0 ? `Para empresas, ${reglas.pedidoMinimoUnidades} bidones` : null, minimoHogar > 0 ? `a domicilio, ${minimoHogar} bidones` : null].filter(Boolean).join("; ").replace(/^./, (c) => c.toUpperCase()) + ", de cualquier formato." },

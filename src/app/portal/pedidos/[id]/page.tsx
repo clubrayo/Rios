@@ -10,7 +10,9 @@ import { montoPendiente } from "@/lib/reparto/manifiesto";
 import { enlaceGoogleMaps } from "@/lib/reparto/navegacion";
 import { ETIQUETA_MEDIO } from "@/lib/domicilio/tipos";
 import { clp, fechaLarga, telefonoChile } from "@/lib/formato";
-import { fechaHora } from "@/components/portal/ui";
+import { fechaCorta, fechaHora } from "@/components/portal/ui";
+import { comisionDePedido } from "@/lib/ventas/repo";
+import { ETIQUETA_BASE, ETIQUETA_COMISION, ETIQUETA_MOVIMIENTO, fechaLocal } from "@/lib/ventas/periodos";
 import { Chip, ChipConfirmacion, ChipEstado, ChipPago } from "@/components/operacion/etiquetas";
 import { AccionesPedido, RevertirCierre, RevisarComprobante } from "@/components/operacion/AccionesPedido";
 
@@ -22,7 +24,7 @@ const EVENTO: Record<string, string> = {
   ubicacion_actualizada: "Ubicación actualizada", asignado_ruta: "Asignado a ruta", retirado_ruta: "Retirado de ruta", movido_ruta: "Movido a otra ruta",
   CAMBIO_DE_FECHA: "Cambio de fecha", NO_ENTREGADO: "No entregado", ENTREGADO: "Entregado", ANULADO: "Anulado", cierre_revertido: "Cierre corregido", nota: "Nota",
 };
-const ACTOR: Record<string, string> = { cliente: "cliente", propietario: "Mauricio", operador: "operador", repartidor: "repartidor", sistema: "sistema" };
+const ACTOR: Record<string, string> = { cliente: "cliente", propietario: "Mauricio", operador: "operador", repartidor: "repartidor", vendedor: "vendedor", sistema: "sistema" };
 
 function detalleEvento(d: Record<string, unknown>): string {
   const partes: string[] = [];
@@ -36,6 +38,7 @@ function detalleEvento(d: Record<string, unknown>): string {
   if (d.aviso) partes.push(String(d.aviso));
   if (d.avisoCapacidad) partes.push(`Atención: ${d.avisoCapacidad}`);
   if (d.resultadoAnterior) partes.push(`anulaba ${d.resultadoAnterior}`);
+  if (d.vendedor) partes.push(`ingresado por ${d.vendedor}`);
   return partes.join(" · ");
 }
 
@@ -53,6 +56,8 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
   }
   const p = d.pedido;
   const pendiente = montoPendiente(p);
+  const comision = p.origen === "vendedor" ? await comisionDePedido(a.supabase, id) : null;
+  const signo = (n: number) => (n < 0 ? `−\u2060${clp(-n)}` : clp(n));
   return (
     <>
       <p className="text-sm"><Link href="/portal/pedidos" className="text-agua underline">← Pedidos</Link></p>
@@ -136,6 +141,21 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           )}
         </section>
       </div>
+
+      <section className="mt-6 rounded-xl border border-celeste-borde bg-white p-5">
+        <h2 className="text-xl font-bold">Origen y comisión</h2>
+        {comision ? (
+          <div className="mt-2 text-sm">
+            <p>Ingresado por el vendedor <strong>{comision.vendedor}</strong> (atribución fija). Comisión de <strong>{clp(comision.monto)}</strong>: {(comision.tasa * 100).toLocaleString("es-CL")} % sobre {clp(comision.baseMonto)} ({ETIQUETA_BASE[comision.baseTipo] ?? comision.baseTipo}).</p>
+            <p className="mt-1">Estado: <strong>{ETIQUETA_COMISION[comision.estado]}</strong>{comision.ganadaEn && ` · ganada el ${fechaCorta(fechaLocal(comision.ganadaEn))}`}{comision.anuladaEn && ` · anulada el ${fechaCorta(fechaLocal(comision.anuladaEn))}`}.</p>
+            <ul className="mt-2 space-y-1 border-l-2 border-celeste-borde pl-3 text-xs">
+              {comision.movimientos.map((m) => <li key={m.id}>{fechaHora(m.creadoEn)} · {ETIQUETA_MOVIMIENTO[m.tipo]} · {m.motivo}{m.efectoGanada ? ` · ${signo(m.efectoGanada)}` : ""}</li>)}
+            </ul>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-marino-suave">{p.origen === "propietario" ? "Ingresado por Mauricio" : "Pedido web"}: no genera comisión.</p>
+        )}
+      </section>
 
       <section className="mt-6 rounded-xl border border-celeste-borde bg-white p-5">
         <h2 className="text-xl font-bold">Intentos de entrega</h2>

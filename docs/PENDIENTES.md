@@ -1,6 +1,6 @@
 # Datos e integraciones pendientes
 
-## Estado de cada parte (Etapa 4)
+## Estado de cada parte (Etapa 5)
 
 | Parte | Estado |
 |---|---|
@@ -24,6 +24,8 @@
 | Geocodificación automática | ⚙️ Mismo adaptador; sin clave: ubicación del cliente o coordenadas pegadas desde Google Maps |
 | Interfaz para operadores (no propietario) | ❌ Los permisos existen en la base (`otorgar_permiso`), pero el portal es solo de Mauricio |
 | Notificaciones al cliente (WhatsApp/correo al confirmar) | ❌ No implementadas: Mauricio confirma por teléfono |
+| Vendedores y comisiones | ✅ Implementado y probado (Etapa 5, docs/VENTAS.md). Requiere aplicar la migración y habilitar las cuentas |
+| Pago de comisiones (liquidación) | ❌ No implementado: el módulo calcula y registra; el pago se hace fuera del sistema |
 
 
 ## Datos de la empresa
@@ -37,9 +39,11 @@ Recibidos el 26-10-2026 y ya cargados (semilla + migración `20261026000002_dato
 | Envase | ✅ Retornable: recambio obligatorio o compra del envase nuevo; sin garantía. Envase nuevo 20 L: domicilio $2.600 (recarga + envase = $5.100), empresas $2.500 + IVA. 10 L: domicilio $2.100 (= $3.700), empresas $2.100 + IVA | Portal › Operación › Productos |
 | Pedido mínimo | ✅ 4 bidones a domicilio y 10 para empresas, de cualquier formato (los dispensadores no cuentan) | Portal › Operación |
 | Despacho con pago pendiente (efectivo al entregar) | ✅ Sí, a domicilio | Portal › Operación |
-| Días y horario de reparto | ✅ L-V 08:30-17:30 y sábado 09:00-14:00 | Portal › Operación |
+| Días y horario de reparto | ✅ L-V 08:30-17:30; sin sábados, domingos ni feriados (03-11-2026) | Portal › Operación |
 | Feriados | ✅ Nacionales de Chile del resto de 2026 y de 2027 (21 fechas). **Agregar los de 2028 a fin de 2027** | Portal › Operación › Feriados |
-| Atención telefónica | ✅ L-V 09:00-17:00 y sábado 09:00-12:00 | Portal › Operación |
+| Atención telefónica | ✅ L-V 08:30-17:30 (03-11-2026) | Portal › Operación |
+| Vendedores | ✅ Cristian Lizama (`clizamar11@gmail.com`) y Claudia Godoy (`claudiaa.godooy.123@gmail.com`). ⚙️ **Falta que creen su cuenta y habilitarlos** (docs/VENTAS.md) | Portal › Ventas |
+| Comisión | ✅ 20 % sobre el total sin IVA (03-11-2026). ❓ Revisar con Mauricio cuándo se considera ganada (hoy: entregado y pagado completo) | Portal › Ventas |
 | Vehículo | ✅ 1 vehículo, capacidad 120 bidones de 20 L. ❓ **Falta el repartidor** (nombre y correo de su cuenta) | Portal › Flota |
 | Punto de salida | ✅ Manantiales 6059, Quinta Normal. ❓ **Faltan las coordenadas** (o activar OpenRouteService) | Portal › Operación |
 | Mapas | ✅ OpenRouteService elegido. ❓ **Falta crear la clave** | `.env` / Netlify |

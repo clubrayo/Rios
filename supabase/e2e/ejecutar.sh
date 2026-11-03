@@ -17,3 +17,4 @@ for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:3000/ && break; s
 curl -s -o /dev/null http://localhost:3000/ || { echo "La aplicación no arrancó:"; cat "$TMP_E2E/app.log"; exit 1; }
 node supabase/e2e/permisos.mjs
 node supabase/e2e/pedidos.mjs
+node supabase/e2e/ventas.mjs

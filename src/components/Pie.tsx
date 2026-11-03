@@ -22,7 +22,7 @@ export function Pie({ empresa, horarioEntrega }: { empresa: DatosEmpresa; horari
               <li key={c}><a href={`mailto:${c}`} className="hover:underline">{c}</a></li>
             ))}
             <li>{[empresa.direccion, empresa.comuna].filter(Boolean).join(", ")}</li>
-            <li>Entregas: {horarioEntrega}</li>
+            <li>Atención y entregas: {horarioEntrega}, excepto feriados</li>
           </ul>
         </div>
         <nav aria-label="Pie de página" className="text-sm">

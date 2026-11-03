@@ -369,5 +369,5 @@ select pg_temp.esperar((select estado from paradas where id = :'parada8') = 'ret
 reset role;
 select pg_temp.falla($$delete from eventos_pedido$$, 'ni un administrador de la base puede borrar el historial de pedidos');
 select pg_temp.esperar((select count(*) from intentos_entrega) = 4, 'se conservan todos los intentos de entrega (incluido el corregido)');
-update configuracion set horario_reparto = '{"1":{"inicio":"08:30","fin":"17:30"},"2":{"inicio":"08:30","fin":"17:30"},"3":{"inicio":"08:30","fin":"17:30"},"4":{"inicio":"08:30","fin":"17:30"},"5":{"inicio":"08:30","fin":"17:30"},"6":{"inicio":"09:00","fin":"14:00"}}';
+update configuracion set horario_reparto = '{"1":{"inicio":"08:30","fin":"17:30"},"2":{"inicio":"08:30","fin":"17:30"},"3":{"inicio":"08:30","fin":"17:30"},"4":{"inicio":"08:30","fin":"17:30"},"5":{"inicio":"08:30","fin":"17:30"}}';
 reset role;

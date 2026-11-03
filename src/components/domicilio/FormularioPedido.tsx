@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CalculoPedido, DatosPaginaDomicilio, MedioPago, ResultadoCalculo } from "@/lib/domicilio/tipos";
 import { ETIQUETA_MEDIO } from "@/lib/domicilio/tipos";
-import { siguientePaso } from "@/lib/domicilio/horario";
+import { avisoFueraDeHorario, estadoAtencion, siguientePaso } from "@/lib/domicilio/horario";
 import { telefonoCl } from "@/lib/domicilio/esquema";
 import { clp, fechaLarga } from "@/lib/formato";
 import { describirHorario, ventanaDeFecha } from "@/lib/chile/horario-semana";
@@ -57,7 +57,13 @@ function Seccion({ n, titulo, children }: { n: number; titulo: string; children:
   );
 }
 
-export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
+/**
+ * Formulario de pedido a domicilio. `modo="vendedor"` es el mismo formulario usado desde el
+ * portal del vendedor: mismas validaciones y cálculo, otro destino (la base atribuye el
+ * pedido al vendedor de la sesión) y textos dirigidos al vendedor.
+ */
+export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomicilio; modo?: "publico" | "vendedor" }) {
+  const vendedor = modo === "vendedor";
   const vendibles = useMemo(() => d.productos.filter((p) => p.precioFinal !== null), [d.productos]);
   const porConfirmar = d.productos.filter((p) => p.precioFinal === null);
   const comunas = d.coberturas.filter((c) => c.activa).map((c) => c.comuna).sort((a, b) => a.localeCompare(b, "es"));
@@ -75,6 +81,7 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
   const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
   const [envio, setEnvio] = useState<EstadoEnvio>({ tipo: "editando" });
+  const [fueraDeHorario, setFueraDeHorario] = useState<string | null>(null);
   const clave = useRef<string>("");
   const abierto = useRef<number>(0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -84,6 +91,12 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
     clave.current = nuevaClave();
     abierto.current = Date.now();
   }, []);
+
+  // Aviso fuera del horario de atención (L-V 08:30-17:30, sin feriados). Se calcula en el navegador con la hora actual.
+  useEffect(() => {
+    const e = estadoAtencion(d.atencion, new Date(), d.zonaHoraria, d.feriados);
+    setFueraDeHorario(e.configurado && !e.abierto ? avisoFueraDeHorario(e, d.atencion) : null);
+  }, [d.atencion, d.zonaHoraria, d.feriados]);
 
   const bidonesPedidos = vendibles.filter((p) => p.categoria === "bidon").reduce((a, p) => a + (cant[p.id] ?? 0), 0);
 
@@ -164,7 +177,7 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
       if (!telefonoCl(String(f.get("destinatarioTelefono") ?? ""))) err.destinatarioTelefono = "Escribe un teléfono de contacto válido.";
     }
     if (!medio) err.medioPago = "Elige cómo vas a pagar.";
-    if (!f.get("aceptaContacto")) err.aceptaContacto = "Necesitamos poder llamarte para confirmar el pedido.";
+    if (!f.get("aceptaContacto")) err.aceptaContacto = vendedor ? "Confirma que el cliente aceptó que lo llamemos para confirmar." : "Necesitamos poder llamarte para confirmar el pedido.";
     setErrores(err);
     setErrorGeneral(null);
     if (Object.keys(err).length) {
@@ -200,7 +213,7 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
       sitioWeb: f.get("sitioWeb") || undefined,
       abiertoMs: Date.now() - abierto.current,
     };
-    const r = await enviarJson<{ numero: string; token?: string; repetido: boolean; total: number; fechaProgramada: string; medioPago: MedioPago; errores?: { campo: string; mensaje: string }[] }>("/api/domicilio/pedidos", "POST", cuerpo);
+    const r = await enviarJson<{ numero: string; token?: string; repetido: boolean; total: number; fechaProgramada: string; medioPago: MedioPago; errores?: { campo: string; mensaje: string }[] }>(vendedor ? "/api/ventas/pedidos" : "/api/domicilio/pedidos", "POST", cuerpo);
     if (r.estado === 0 || r.estado >= 500 && r.estado !== 503) {
       // No sabemos si llegó: se puede reintentar con la misma clave sin duplicar el pedido.
       setEnvio({ tipo: "sin_conexion" });
@@ -218,8 +231,40 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
   }
 
   if (envio.tipo === "listo") {
-    const paso = siguientePaso({ numero: envio.numero, medioPago: envio.medio, atencion: d.atencion, ahora: new Date(), hayDatosTransferencia: d.hayDatosTransferencia });
+    const paso = siguientePaso({ numero: envio.numero, medioPago: envio.medio, atencion: d.atencion, ahora: new Date(), zona: d.zonaHoraria, feriados: d.feriados, hayDatosTransferencia: d.hayDatosTransferencia });
     const enlace = envio.token ? `/pedido/seguimiento#n=${encodeURIComponent(envio.numero)}&t=${envio.token}` : null;
+    if (vendedor) {
+      const enlaceCompleto = enlace && typeof window !== "undefined" ? `${window.location.origin}${enlace}` : enlace;
+      const e = estadoAtencion(d.atencion, new Date(), d.zonaHoraria, d.feriados);
+      return (
+        <div ref={confirmacionRef} className="ticket mx-auto max-w-2xl scroll-mt-6" role="status">
+          <div className="p-6 sm:p-8">
+            <p className="text-sm font-semibold uppercase tracking-wide text-hoja">{envio.repetido ? "Este pedido ya estaba registrado" : "Pedido ingresado a tu nombre"}</p>
+            <p className="mt-1 font-display text-4xl font-bold">{envio.numero}</p>
+            <p className="mt-2 text-marino-suave">Total {clp(envio.total)} (IVA incluido) · entrega solicitada para el {fechaLarga(envio.fecha)} · {ETIQUETA_MEDIO[envio.medio]}</p>
+          </div>
+          <div className="ticket-corte" aria-hidden="true" />
+          <div className="space-y-3 p-6 text-sm sm:p-8">
+            <p>El pedido quedó <strong>SOLICITADO y pendiente de confirmación</strong>. Mauricio lo confirmará por teléfono con el cliente antes de agendarlo en un reparto. La comisión queda <strong>estimada</strong> y se gana cuando el pedido se entrega y se paga completo.</p>
+            {e.configurado && !e.abierto && <p className="rounded-lg bg-aviso p-3 text-aviso-texto">{avisoFueraDeHorario(e, d.atencion)}</p>}
+            {enlaceCompleto ? (
+              <div className="rounded-lg bg-celeste p-4">
+                <p className="font-semibold">Enlace de seguimiento para el cliente{envio.medio === "transferencia" ? " (ahí también puede adjuntar el comprobante)" : ""}:</p>
+                <input readOnly value={enlaceCompleto} className="campo mt-2 text-xs" onFocus={(ev) => ev.currentTarget.select()} aria-label="Enlace de seguimiento" />
+                <a className="mt-2 inline-flex boton boton-whatsapp" href={enlaceWhatsApp("", `Hola, tu pedido ${envio.numero} de Ríos de Manantiales quedó registrado. Puedes revisarlo aquí: ${enlaceCompleto}`)} target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+                <p className="mt-2 text-marino-suave">Es personal: compártelo solo con el cliente.</p>
+              </div>
+            ) : (
+              <p className="text-marino-suave">Este pedido ya estaba registrado; el enlace de seguimiento se entregó la primera vez.</p>
+            )}
+            <div className="flex flex-wrap gap-2 pt-2">
+              <a href="/ventas/nuevo" className="boton boton-primario">Ingresar otro pedido</a>
+              <a href="/ventas" className="boton boton-secundario">Ver mi tablero</a>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div ref={confirmacionRef} className="ticket mx-auto max-w-2xl scroll-mt-6" role="status">
         <div className="p-6 sm:p-8">
@@ -344,12 +389,12 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
           </div>
         </Seccion>
 
-        <Seccion n={3} titulo="Tus datos">
+        <Seccion n={3} titulo={vendedor ? "Datos del cliente" : "Tus datos"}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo id="solicitanteNombre" etiqueta="Tu nombre" error={errores.solicitanteNombre}>
+            <Campo id="solicitanteNombre" etiqueta={vendedor ? "Nombre del cliente" : "Tu nombre"} error={errores.solicitanteNombre}>
               <input id="solicitanteNombre" name="solicitanteNombre" className="campo" autoComplete="name" maxLength={120} aria-invalid={!!errores.solicitanteNombre} />
             </Campo>
-            <Campo id="solicitanteTelefono" etiqueta="Tu teléfono" error={errores.solicitanteTelefono} ayuda="Te llamaremos a este número para confirmar.">
+            <Campo id="solicitanteTelefono" etiqueta={vendedor ? "Teléfono del cliente" : "Tu teléfono"} error={errores.solicitanteTelefono} ayuda={vendedor ? "Lo llamaremos a este número para confirmar." : "Te llamaremos a este número para confirmar."}>
               <input id="solicitanteTelefono" name="solicitanteTelefono" className="campo" type="tel" inputMode="tel" autoComplete="tel" placeholder="+56 9 1234 5678" maxLength={20} aria-invalid={!!errores.solicitanteTelefono} />
             </Campo>
           </div>
@@ -392,7 +437,11 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
           </Campo>
           <label className="flex items-start gap-3">
             <input type="checkbox" name="aceptaContacto" id="aceptaContacto" className="mt-1 h-5 w-5 accent-agua" />
-            <span className="text-sm">Acepto que me contacten por teléfono o WhatsApp para confirmar el pedido. El pedido queda <strong>pendiente de confirmación</strong> hasta que lo confirmemos.</span>
+            <span className="text-sm">
+              {vendedor
+                ? <>El cliente aceptó que lo contactemos por teléfono o WhatsApp para confirmar. El pedido queda <strong>pendiente de confirmación</strong> hasta que lo confirmemos.</>
+                : <>Acepto que me contacten por teléfono o WhatsApp para confirmar el pedido. El pedido queda <strong>pendiente de confirmación</strong> hasta que lo confirmemos.</>}
+            </span>
           </label>
           {errores.aceptaContacto && <p className="text-sm text-error">{errores.aceptaContacto}</p>}
         </Seccion>
@@ -401,7 +450,7 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
       <aside className="lg:sticky lg:top-6 lg:self-start" aria-live="polite">
         <div className="ticket">
           <div className="p-5">
-            <h2 className="font-display text-2xl font-bold">Tu pedido</h2>
+            <h2 className="font-display text-2xl font-bold">{vendedor ? "Resumen del pedido" : "Tu pedido"}</h2>
             {!lineas.length && <p className="mt-2 text-sm text-marino-suave">Agrega productos para ver el total.</p>}
             {lineas.length > 0 && !comuna && <p className="mt-2 text-sm text-marino-suave">Elige la comuna para calcular el despacho y el total.</p>}
             {calculando && <p className="mt-2 text-sm text-marino-suave">Calculando…</p>}
@@ -432,6 +481,7 @@ export function FormularioPedido({ d }: { d: DatosPaginaDomicilio }) {
             </>
           )}
           <div className="border-t border-celeste-borde p-5">
+            {fueraDeHorario && <p role="note" className="mb-3 rounded-lg bg-aviso p-3 text-sm text-aviso-texto">{fueraDeHorario}</p>}
             {errorGeneral && <p role="alert" className="mb-3 rounded-lg bg-error-fondo p-3 text-sm text-error">{errorGeneral}</p>}
             {envio.tipo === "sin_conexion" && (
               <p role="alert" className="mb-3 rounded-lg bg-aviso p-3 text-sm text-aviso-texto">

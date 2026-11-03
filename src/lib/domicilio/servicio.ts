@@ -74,6 +74,8 @@ function datosDemo(ahora: Date): DatosPaginaDomicilio {
     anticipacionHoras: r.anticipacionHoras,
     calendarioConfirmado: true,
     atencion: HORARIO_ATENCION,
+    feriados: r.fechasSinEntrega,
+    zonaHoraria: r.zonaHoraria,
     fechas: fechasDisponibles(ahora, {
       diasEntrega: r.diasEntrega, sinEntrega: r.fechasSinEntrega, extra: [], horario: r.horarioEntrega ?? null,
       anticipacionHoras: r.anticipacionHoras, horaFinEntrega: r.horaFinEntrega, zona: r.zonaHoraria,
@@ -155,15 +157,17 @@ export function aProductoDomicilio(f: FilaProductoDom): ProductoDomicilio {
 }
 
 async function datosSupabase(sb: SupabaseClient): Promise<DatosPaginaDomicilio> {
-  const [prod, cob, cfg, cdom, fechas, banco] = await Promise.all([
+  const hoy = new Date().toISOString().slice(0, 10);
+  const [prod, cob, cfg, cdom, fechas, banco, fer] = await Promise.all([
     sb.from("productos").select(COLUMNAS_PRODUCTO).eq("activo", true).order("orden"),
     sb.from("cobertura_comunas").select("comuna, costo_despacho_neto, activa").order("comuna"),
-    sb.from("configuracion").select("tasa_iva, horario_reparto, horario_atencion_telefonica, anticipacion_horas, medios_pago, calendario_confirmado, telefono, whatsapp").eq("id", 1).single(),
+    sb.from("configuracion").select("tasa_iva, horario_reparto, horario_atencion_telefonica, anticipacion_horas, medios_pago, calendario_confirmado, telefono, whatsapp, zona_horaria").eq("id", 1).single(),
     sb.from("configuracion_domicilio").select("*").eq("id", 1).single(),
     sb.rpc("fechas_disponibles", { p_dias: 21 }),
     sb.rpc("hay_datos_transferencia"),
+    sb.from("fechas_sin_entrega").select("fecha").gte("fecha", hoy).order("fecha").limit(120),
   ]);
-  for (const r of [prod, cob, cfg, cdom, fechas, banco]) {
+  for (const r of [prod, cob, cfg, cdom, fechas, banco, fer]) {
     const e = traducirError(r.error);
     if (e) throw e;
   }
@@ -184,6 +188,8 @@ async function datosSupabase(sb: SupabaseClient): Promise<DatosPaginaDomicilio> 
     anticipacionHoras: c.anticipacion_horas as number,
     calendarioConfirmado: c.calendario_confirmado as boolean,
     atencion: (c.horario_atencion_telefonica as HorarioSemana | null) ?? null,
+    feriados: ((fer.data ?? []) as { fecha: string }[]).map((x) => x.fecha),
+    zonaHoraria: (c.zona_horaria as string | null) ?? "America/Santiago",
     fechas: (fechas.data as { fecha: string; disponible: boolean; motivo: string | null }[]).map((f) => ({ fecha: f.fecha, disponible: f.disponible, motivo: f.motivo })),
     hayDatosTransferencia: banco.data === true,
     telefono: c.telefono as string,

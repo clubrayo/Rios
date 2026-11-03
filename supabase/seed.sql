@@ -23,19 +23,19 @@ insert into configuracion (
   '+56985006457',
   '+56985006457',
   array['ventas1@riosdemanantiales.cl', 'ventas2@riosdemanantiales.cl', 'mrios@riosdemanantiales.cl'],
-  'Entregas de lunes a viernes de 08:30 a 17:30 y sábados de 09:00 a 14:00. Atención telefónica de lunes a viernes de 09:00 a 17:00 y sábados de 09:00 a 12:00.',
+  'Atención y reparto de lunes a viernes de 08:30 a 17:30. Sin atención ni reparto sábados, domingos y feriados.',
   'https://riosdemanantiales.cl',
   0.19,          -- precios netos + IVA (real)
   15,            -- vigencia de cotizaciones (real)
   24,            -- pedidos con 24 h de anticipación (real)
   8, 18,         -- referencia general; se derivan del horario por día (trigger)
-  '{1,2,3,4,5,6}', -- se deriva del horario por día (trigger)
+  '{1,2,3,4,5}', -- se deriva del horario por día (trigger)
   array['transferencia', 'efectivo'],  -- real
   30,            -- facturación a 30 días (real, solo clientes con crédito autorizado)
   true,          -- DEMO: cambiar a false cuando estén los precios reales de dispensadores
-  -- Horarios REALES (26-10-2026): reparto L-V 08:30-17:30 y sáb 09:00-14:00; atención L-V 09:00-17:00 y sáb 09:00-12:00
-  '{"1":{"inicio":"08:30","fin":"17:30"},"2":{"inicio":"08:30","fin":"17:30"},"3":{"inicio":"08:30","fin":"17:30"},"4":{"inicio":"08:30","fin":"17:30"},"5":{"inicio":"08:30","fin":"17:30"},"6":{"inicio":"09:00","fin":"14:00"}}',
-  '{"1":{"inicio":"09:00","fin":"17:00"},"2":{"inicio":"09:00","fin":"17:00"},"3":{"inicio":"09:00","fin":"17:00"},"4":{"inicio":"09:00","fin":"17:00"},"5":{"inicio":"09:00","fin":"17:00"},"6":{"inicio":"09:00","fin":"12:00"}}',
+  -- Horario REAL (03-11-2026): atención y reparto L-V 08:30-17:30; sin sábados, domingos ni feriados
+  '{"1":{"inicio":"08:30","fin":"17:30"},"2":{"inicio":"08:30","fin":"17:30"},"3":{"inicio":"08:30","fin":"17:30"},"4":{"inicio":"08:30","fin":"17:30"},"5":{"inicio":"08:30","fin":"17:30"}}',
+  '{"1":{"inicio":"08:30","fin":"17:30"},"2":{"inicio":"08:30","fin":"17:30"},"3":{"inicio":"08:30","fin":"17:30"},"4":{"inicio":"08:30","fin":"17:30"},"5":{"inicio":"08:30","fin":"17:30"}}',
   true,          -- calendario confirmado por la empresa
   10             -- pedido mínimo de empresas: 10 bidones (real)
 );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { paginaPropietario } from "@/lib/auth/servidor";
-import { contarPendientes, listarPedidos, type FiltrosPedidos } from "@/lib/domicilio/gestion";
+import { contarPendientes, listarPedidos, pedidosFechaNoOperativa, type FiltrosPedidos } from "@/lib/domicilio/gestion";
 import { ETIQUETA_ESTADO, ETIQUETA_PAGO, type EstadoPedido, type PagoEstado } from "@/lib/domicilio/tipos";
 import { esFechaValida } from "@/lib/chile/fecha";
 import { clp, telefonoChile } from "@/lib/formato";
@@ -25,7 +25,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     geo: p.geo === "pendiente" || p.geo === "no_localizable" || p.geo === "ubicado" ? p.geo : undefined,
     q: p.q?.slice(0, 60),
   };
-  const [filas, n] = await Promise.all([listarPedidos(a.supabase, f), contarPendientes(a.supabase)]);
+  const [filas, n, noOperativos] = await Promise.all([listarPedidos(a.supabase, f), contarPendientes(a.supabase), pedidosFechaNoOperativa(a.supabase)]);
   const rapidos = [
     { texto: "Por confirmar", n: n.porConfirmar, href: "/portal/pedidos?estado=SOLICITADO&confirmacion=pendiente" },
     { texto: "Comprobantes por revisar", n: n.enRevision, href: "/portal/pedidos?estado=SOLICITADO&pago=en_revision" },
@@ -44,6 +44,21 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
           </li>
         ))}
       </ul>
+
+      {noOperativos.length > 0 && (
+        <section id="fechas-no-operativas" className="mb-6 rounded-xl border border-amber-300 bg-aviso p-4 text-aviso-texto" aria-labelledby="titulo-no-operativas">
+          <h2 id="titulo-no-operativas" className="font-display text-xl font-bold">Revisar: {noOperativos.length} pedido(s) en días sin atención ni reparto</h2>
+          <p className="mt-1 text-sm">Quedaron agendados para un sábado, domingo o feriado (por ejemplo, antes del cambio a lunes a viernes). La fecha <strong>no se cambió automáticamente</strong> y la planificación no los incluirá: abre cada pedido, coordina con el cliente y usa <em>Cambiar fecha</em>.</p>
+          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {noOperativos.map((x) => (
+              <li key={x.id} className="rounded-lg bg-white/70 px-3 py-2">
+                <Link href={`/portal/pedidos/${x.id}`} className="font-semibold underline">{x.numero}</Link> · {fechaCorta(x.fecha_programada)}
+                <span className="block text-xs">{x.motivo} · {x.solicitante_nombre}, {x.comuna}{x.confirmacion === "pendiente" ? " · por confirmar" : ""}{x.origen === "vendedor" ? " · de vendedor" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <form className="mb-6 grid gap-3 rounded-xl border border-celeste-borde bg-white p-4 sm:grid-cols-3 lg:grid-cols-7" role="search">
         <label className="text-sm font-semibold lg:col-span-2">Buscar
@@ -112,6 +127,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                       <ChipEstado e={x.estado} />
                       {x.estado === "SOLICITADO" && <ChipConfirmacion c={x.confirmacion} />}
                       <ChipPago e={x.pago_estado} />
+                      {x.origen === "vendedor" && <Chip tono="indigo">Vendedor</Chip>}
                       {x.ruta ? <Chip tono="indigo">Ruta {x.ruta.numero}</Chip> : x.estado === "SOLICITADO" && x.confirmacion === "confirmado" && <Chip tono="ambar">Sin asignar</Chip>}
                       {x.geo_estado !== "ubicado" && x.estado === "SOLICITADO" && <Chip tono="rojo">{x.geo_estado === "no_localizable" ? "No localizable" : "Sin ubicar"}</Chip>}
                     </div>

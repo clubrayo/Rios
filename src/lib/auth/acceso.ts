@@ -29,8 +29,10 @@ export function destinoSeguro(siguiente: string | null | undefined, porDefecto: 
 }
 
 /** Destino después de ingresar, según el rol guardado en la base (nunca lo que declare el usuario). */
-export function destinoPorRol(rol: { esPropietario: boolean; esRepartidor: boolean }, siguiente: string | null | undefined): string {
+export function destinoPorRol(rol: { esPropietario: boolean; esRepartidor: boolean; esVendedor?: boolean }, siguiente: string | null | undefined): string {
   if (rol.esPropietario) return destinoSeguro(siguiente, "/portal");
   if (rol.esRepartidor) return destinoSeguro(siguiente?.startsWith("/reparto") ? siguiente : null, "/reparto");
-  return destinoSeguro(siguiente?.startsWith("/portal") || siguiente?.startsWith("/reparto") ? null : siguiente, "/cuenta");
+  if (rol.esVendedor) return destinoSeguro(siguiente?.startsWith("/ventas") ? siguiente : null, "/ventas");
+  const privada = (s: string | null | undefined) => !!s && ["/portal", "/reparto", "/ventas"].some((r) => s === r || s.startsWith(`${r}/`));
+  return destinoSeguro(privada(siguiente) ? null : siguiente, "/cuenta");
 }

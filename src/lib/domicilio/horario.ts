@@ -12,7 +12,7 @@ export function atencionConfigurada(a: HorarioAtencion): boolean {
   return diasDe(a).length > 0;
 }
 
-/** "lun a vie 09:00–17:00 · sáb 09:00–12:00" o null si no está configurado. */
+/** "lun a vie 08:30–17:30" o null si no está configurado. */
 export function describirAtencion(a: HorarioAtencion): string | null {
   return describirHorario(a, true);
 }
@@ -40,6 +40,16 @@ export function estadoAtencion(a: HorarioAtencion, ahora: Date, zona = "America/
   return { configurado: false };
 }
 
+/**
+ * "Recibimos tu pedido fuera de nuestro horario de atención (lunes a viernes de 08:30 a 17:30).
+ *  Será atendido el siguiente día hábil, lunes 9 de noviembre, a partir de las 08:30."
+ */
+export function avisoFueraDeHorario(e: Extract<EstadoAtencion, { abierto: false }>, a: HorarioAtencion): string {
+  const horario = describirHorario(a);
+  const cuando = e.esHoy ? `hoy a partir de las ${e.proximaHora}` : `el siguiente día hábil, ${fechaLarga(e.proximaFecha)}, a partir de las ${e.proximaHora}`;
+  return `Estamos fuera de nuestro horario de atención${horario ? ` (${horario})` : ""}. Tu pedido será atendido ${cuando}.`;
+}
+
 export interface SiguientePaso {
   titulo: string;
   pasos: string[];
@@ -59,7 +69,7 @@ export function siguientePaso(p: {
   const llamada =
     !e.configurado ? "Te llamaremos durante nuestro horario de atención para confirmar el pedido."
     : e.abierto ? "Te llamaremos durante el horario de atención de hoy para confirmar el pedido."
-    : `Estamos fuera del horario de atención. Te contactaremos ${e.esHoy ? "hoy" : `el ${fechaLarga(e.proximaFecha)}`} desde las ${e.proximaHora} para confirmar el pedido.`;
+    : `${avisoFueraDeHorario(e, p.atencion)} Te llamaremos entonces para confirmar el pedido.`;
   const pasos = [
     `Guarda tu número de pedido: ${p.numero}.`,
     "Tu pedido quedó SOLICITADO y pendiente de confirmación: aún no está agendado en un reparto.",

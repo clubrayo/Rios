@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { obtenerFuente } from "@/lib/datos/fuente";
 import { telefonoChile } from "@/lib/formato";
 import { enlaceWhatsApp } from "@/lib/enlaces";
-import { conMayuscula, textoHorarioEntrega } from "@/lib/datos/horario-publico";
+import { conMayuscula, textoDiasSinReparto, textoHorarioEntrega } from "@/lib/datos/horario-publico";
 
 export const metadata: Metadata = { title: "Contacto" };
 
@@ -35,7 +35,7 @@ export default async function Contacto() {
           <dl className="mt-3 space-y-2">
             <div><dt className="text-sm text-marino-suave">Razón social</dt><dd>{e.razonSocial}</dd></div>
             <div><dt className="text-sm text-marino-suave">Dirección</dt><dd>{[e.direccion, e.comuna].filter(Boolean).join(", ")}</dd></div>
-            <div><dt className="text-sm text-marino-suave">Entregas</dt><dd>{conMayuscula(textoHorarioEntrega(reglas))}, con {reglas.anticipacionHoras} horas de anticipación. Sin reparto en feriados.</dd></div>
+            <div><dt className="text-sm text-marino-suave">Entregas</dt><dd>{conMayuscula(textoHorarioEntrega(reglas))}, con {reglas.anticipacionHoras} horas de anticipación. {textoDiasSinReparto(reglas.horarioEntrega)}</dd></div>
           </dl>
         </div>
       </div>

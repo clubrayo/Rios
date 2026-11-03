@@ -11,6 +11,7 @@ const NAV = [
   { href: "/portal", texto: "Inicio" },
   { href: "/portal/pedidos", texto: "Pedidos" },
   { href: "/portal/reparto", texto: "Reparto" },
+  { href: "/portal/ventas", texto: "Ventas" },
   { href: "/portal/clientes", texto: "Clientes" },
   { href: "/portal/cotizaciones", texto: "Cotizaciones" },
   { href: "/portal/solicitudes", texto: "Solicitudes" },

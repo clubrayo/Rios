@@ -11,6 +11,7 @@ export interface ContextoSesion {
   usuario: User | null;
   esPropietario: boolean;
   esRepartidor: boolean;
+  esVendedor: boolean;
   decision: DecisionAcceso;
 }
 
@@ -21,18 +22,20 @@ export interface ContextoSesion {
 export const contextoSesion = cache(async (): Promise<ContextoSesion> => {
   const supabase = await clienteSesion();
   if (!supabase) {
-    return { supabase: null, usuario: null, esPropietario: false, esRepartidor: false, decision: decidirAcceso({ configurado: false, userId: null, esPropietario: false }) };
+    return { supabase: null, usuario: null, esPropietario: false, esRepartidor: false, esVendedor: false, decision: decidirAcceso({ configurado: false, userId: null, esPropietario: false }) };
   }
   const { data } = await supabase.auth.getUser();
   const usuario = data.user ?? null;
   let esPropietario = false;
   let esRepartidor = false;
+  let esVendedor = false;
   if (usuario) {
-    const [r, rep] = await Promise.all([supabase.rpc("es_propietario"), supabase.rpc("es_repartidor")]);
+    const [r, rep, ven] = await Promise.all([supabase.rpc("es_propietario"), supabase.rpc("es_repartidor"), supabase.rpc("es_vendedor")]);
     esPropietario = r.error ? false : r.data === true;
     esRepartidor = rep.error ? false : rep.data === true;
+    esVendedor = ven.error ? false : ven.data === true;
   }
-  return { supabase, usuario, esPropietario, esRepartidor, decision: decidirAcceso({ configurado: true, userId: usuario?.id ?? null, esPropietario }) };
+  return { supabase, usuario, esPropietario, esRepartidor, esVendedor, decision: decidirAcceso({ configurado: true, userId: usuario?.id ?? null, esPropietario }) };
 });
 
 export type ContextoPropietario = { supabase: SupabaseClient; usuario: User };
@@ -97,5 +100,30 @@ export async function apiRepartidor(): Promise<ContextoPropietario | NextRespons
   if (!ctx.supabase) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.no_configurado }, { status: 503, ...h });
   if (!ctx.usuario) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.sin_sesion }, { status: 401, ...h });
   if (!ctx.esRepartidor) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.no_propietario }, { status: 403, ...h });
+  return { supabase: ctx.supabase, usuario: ctx.usuario };
+}
+
+/**
+ * Para las páginas del vendedor: sin sesión => ingreso; sin rol de vendedor => 404.
+ * El rol se lee de la tabla `vendedores` (habilitada por Mauricio), nunca del registro.
+ */
+export async function paginaVendedor(ruta: string): Promise<ContextoPropietario | { noConfigurado: true }> {
+  const ctx = await contextoSesion();
+  if (!ctx.supabase) {
+    if (process.env.NODE_ENV === "production") notFound();
+    return { noConfigurado: true };
+  }
+  if (!ctx.usuario) redirect(`/ingresar?siguiente=${encodeURIComponent(ruta)}`);
+  if (!ctx.esVendedor) notFound();
+  return { supabase: ctx.supabase, usuario: ctx.usuario };
+}
+
+/** Para las API del vendedor: 503/401/403 en JSON si no corresponde. */
+export async function apiVendedor(): Promise<ContextoPropietario | NextResponse> {
+  const ctx = await contextoSesion();
+  const h = { headers: { "Cache-Control": "no-store" } };
+  if (!ctx.supabase) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.no_configurado }, { status: 503, ...h });
+  if (!ctx.usuario) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.sin_sesion }, { status: 401, ...h });
+  if (!ctx.esVendedor) return NextResponse.json({ ok: false, error: MENSAJES_ACCESO.no_propietario }, { status: 403, ...h });
   return { supabase: ctx.supabase, usuario: ctx.usuario };
 }
