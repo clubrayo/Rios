@@ -15,7 +15,7 @@ export default async function Operacion() {
   const sb = a.supabase;
   const hoy = aLocal(new Date()).fecha;
   const [cfg, cdom, prod, cob, sin, extra] = await Promise.all([
-    sb.from("configuracion").select("horario_reparto, horario_atencion_telefonica, anticipacion_horas, calendario_confirmado, pedido_minimo_unidades, medios_pago").eq("id", 1).single(),
+    sb.from("configuracion").select("horario_reparto, horario_atencion_telefonica, anticipacion_horas, anticipacion_cambio_horas, calendario_confirmado, pedido_minimo_unidades, medios_pago").eq("id", 1).single(),
     sb.from("configuracion_domicilio").select("*").eq("id", 1).single(),
     sb.from("productos").select(COLUMNAS_PRODUCTO).order("orden"),
     sb.from("cobertura_comunas").select("comuna, costo_despacho_neto, activa").order("comuna"),
@@ -34,7 +34,7 @@ export default async function Operacion() {
       <div className="space-y-6">
         <FormularioOperacion c={{
           horarioReparto: (c.horario_reparto as HorarioSemana | null) ?? {}, horarioAtencion: (c.horario_atencion_telefonica as HorarioSemana | null) ?? {},
-          anticipacionHoras: c.anticipacion_horas, calendarioConfirmado: c.calendario_confirmado, pedidoMinimoEmpresas: c.pedido_minimo_unidades,
+          anticipacionHoras: c.anticipacion_horas, anticipacionCambioHoras: c.anticipacion_cambio_horas, calendarioConfirmado: c.calendario_confirmado, pedidoMinimoEmpresas: c.pedido_minimo_unidades,
           mediosGenerales: c.medios_pago, domicilio: aConfigDomicilio(cdom.data),
         }} />
         <FechasCalendario sinEntrega={sin.data ?? []} extra={extra.data ?? []} />

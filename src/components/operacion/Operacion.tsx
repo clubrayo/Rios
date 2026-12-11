@@ -13,6 +13,7 @@ export interface ConfigOperacionVista {
   horarioReparto: HorarioSemana;
   horarioAtencion: HorarioSemana;
   anticipacionHoras: number;
+  anticipacionCambioHoras: number;
   calendarioConfirmado: boolean;
   pedidoMinimoEmpresas: number;
   mediosGenerales: string[];
@@ -77,6 +78,7 @@ export function FormularioOperacion({ c }: { c: ConfigOperacionVista }) {
         horarioReparto: reparto,
         horarioAtencion: atencion,
         anticipacionHoras: num(f, "anticipacionHoras"),
+        anticipacionCambioHoras: num(f, "anticipacionCambioHoras"),
         calendarioConfirmado: f.get("calendarioConfirmado") === "on",
         pedidoMinimoEmpresas: num(f, "pedidoMinimoEmpresas"),
         domicilio: {
@@ -104,6 +106,7 @@ export function FormularioOperacion({ c }: { c: ConfigOperacionVista }) {
           <HorarioDias prefijo="rep" valor={c.horarioReparto} />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold">Anticipación mínima (horas)<input name="anticipacionHoras" type="number" min={0} max={168} defaultValue={c.anticipacionHoras} className="campo mt-1" /></label>
+            <label className="text-sm font-semibold sm:col-span-2">Anticipación para cambiar un pedido a hoy (horas)<input name="anticipacionCambioHoras" type="number" min={0} max={168} defaultValue={c.anticipacionCambioHoras} className="campo mt-1" /><span className="mt-1 block text-xs font-normal text-marino-suave">Al cambiar la fecha de un pedido a hoy desde el portal (p. ej. el repartidor ya está en ruta), deben quedar al menos estas horas antes del término del reparto de hoy. 0 = hasta la hora de término. No afecta a los pedidos de clientes, que siguen con la anticipación mínima.</span></label>
             <label className="text-sm font-semibold">Pedido mínimo de empresas (bidones)<input name="pedidoMinimoEmpresas" type="number" min={0} max={10000} defaultValue={c.pedidoMinimoEmpresas} className="campo mt-1" /></label>
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="calendarioConfirmado" defaultChecked={c.calendarioConfirmado} className="h-4 w-4 accent-agua" /> Confirmo que los días de reparto y feriados son los reales (quita el aviso “referencial” del sitio)</label>

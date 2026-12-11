@@ -14,6 +14,7 @@ export const PUT = conPropietario(async ({ sb, req }) => {
     horario_reparto: c.horarioReparto,
     horario_atencion_telefonica: Object.keys(c.horarioAtencion).length ? c.horarioAtencion : null,
     anticipacion_horas: c.anticipacionHoras,
+    anticipacion_cambio_horas: c.anticipacionCambioHoras,
     calendario_confirmado: c.calendarioConfirmado,
     pedido_minimo_unidades: c.pedidoMinimoEmpresas,
   }).eq("id", 1).select("id");

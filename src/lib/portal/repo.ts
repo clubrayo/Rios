@@ -80,6 +80,7 @@ interface FilaConfig {
   tasa_iva: number | string;
   vigencia_cotizacion_dias: number;
   anticipacion_horas: number;
+  anticipacion_cambio_horas?: number;
   hora_inicio_entrega: number;
   hora_fin_entrega: number;
   dias_entrega: number[];

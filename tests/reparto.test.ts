@@ -141,10 +141,13 @@ describe("cierre de parada y configuración", () => {
   it("valida la configuración operativa (horarios coherentes, punto de salida en la RM)", () => {
     const base = {
       horarioReparto: { "1": { inicio: "08:30", fin: "17:30" }, "6": { inicio: "09:00", fin: "14:00" } },
-      horarioAtencion: {}, anticipacionHoras: 24, calendarioConfirmado: true, pedidoMinimoEmpresas: 10,
+      horarioAtencion: {}, anticipacionHoras: 24, anticipacionCambioHoras: 0, calendarioConfirmado: true, pedidoMinimoEmpresas: 10,
       domicilio: { habilitado: true, mediosPago: [], despacharConPagoPendiente: true, montoMinimoNeto: 0, unidadesMinimas: 0, maxUnidadesPorPedido: 100, capacidadDiariaUnidades: null, maxPendientesPorTelefono: 3, diasReservaMax: 30, depositoDireccion: null, depositoLat: null, depositoLng: null, regresarAlDeposito: true },
     };
     expect(configuracionOperacion.safeParse(base).success).toBe(true);
+    expect(configuracionOperacion.safeParse({ ...base, anticipacionCambioHoras: 0 }).success).toBe(true);
+    expect(configuracionOperacion.safeParse({ ...base, anticipacionCambioHoras: 169 }).success).toBe(false);
+    expect(configuracionOperacion.safeParse({ ...base, anticipacionCambioHoras: -1 }).success).toBe(false);
     expect(configuracionOperacion.safeParse({ ...base, horarioReparto: { "1": { inicio: "17:30", fin: "08:30" } } }).success).toBe(false);
     expect(configuracionOperacion.safeParse({ ...base, horarioReparto: {} }).success).toBe(false);
     expect(configuracionOperacion.safeParse({ ...base, horarioReparto: { "8": { inicio: "09:00", fin: "10:00" } } }).success).toBe(false);

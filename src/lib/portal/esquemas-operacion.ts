@@ -68,6 +68,7 @@ export const configuracionOperacion = z
     horarioReparto: horarioSemana.refine((h) => Object.keys(h).length > 0, "Marca al menos un día de reparto"),
     horarioAtencion: horarioSemana,
     anticipacionHoras: z.number().int().min(0).max(168),
+    anticipacionCambioHoras: z.number().int().min(0).max(168),
     calendarioConfirmado: z.boolean(),
     pedidoMinimoEmpresas: z.number().int().min(0).max(10_000),
     domicilio: z.object({
