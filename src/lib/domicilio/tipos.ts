@@ -7,7 +7,7 @@ import type { HorarioSemana } from "../chile/horario-semana";
 
 export type EstadoPedido = "SOLICITADO" | "ENTREGADO" | "ANULADO" | "CAMBIO_DE_FECHA" | "NO_ENTREGADO";
 export type Confirmacion = "pendiente" | "confirmado";
-export type MetodoConfirmacion = "comprobante" | "telefono";
+export type MetodoConfirmacion = "comprobante" | "telefono" | "cotizacion";
 export type PagoEstado = "pendiente" | "en_revision" | "pagado" | "rechazado";
 export type MedioPago = "transferencia" | "efectivo";
 export type GeoEstado = "pendiente" | "ubicado" | "no_localizable";

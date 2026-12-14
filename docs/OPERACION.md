@@ -47,6 +47,7 @@ Permisos para otra persona (opcional, solo SQL): `select otorgar_permiso('correo
 - Fuera del horario, el formulario (público y de vendedores) y la confirmación avisan: *“Estamos fuera de nuestro horario de atención (lunes a viernes de 08:30 a 17:30). Tu pedido será atendido el siguiente día hábil, …, a partir de las 08:30.”*
 - El selector de fechas solo ofrece días operativos y la base rechaza cualquier otra fecha (formulario, vendedores, cambios de fecha).
 - Una entrega fallida (NO_ENTREGADO) se reagenda para el siguiente día operativo: si falla un viernes y el lunes es feriado, queda para el martes.
+- **Cambio de fecha a hoy (repartidor ya en ruta)**: *Cambiar fecha* en un pedido solicitado acepta hoy si todavía alcanza a entregarse. El margen lo define *Operación › Anticipación para cambiar un pedido a hoy (horas)*: deben quedar esas horas antes de la hora de término del reparto de hoy (0 = hasta la hora de término; p. ej. 17:30 los viernes). Una fecha pasada, un día sin reparto o un feriado se rechaza con el motivo. Las fechas futuras siguen las reglas normales de capacidad y días de reserva. Los pedidos de clientes no cambian: siguen con la *Anticipación mínima (horas)*. Si el pedido ya estaba en una ruta, se retira de ella y hay que agregarlo a la ruta de hoy con *Agregar a una ruta*. Pruebas: `supabase/tests/verificacion_cambio_fecha.sql` (fechas fijas).
 - **Pedidos ya agendados en un día que dejó de ser operativo** (p. ej. sábados): no se cambian solos. Aparecen en *Portal › Pedidos* (y en el inicio) para que Mauricio los revise y use *Cambiar fecha*. Consulta SQL equivalente: `select * from pedidos_fecha_no_operativa();` (con la sesión de Mauricio).
 - Feriados: están cargados los nacionales del resto de 2026 y de 2027 (incluidos los que la ley traslada a lunes). **Agrega los de 2028 a fines de 2027** en *Operación › Feriados*, o cualquier feriado nuevo que se decrete.
 - Los días de reparto se derivan del horario por día (no hay dos configuraciones que puedan contradecirse).
@@ -87,6 +88,17 @@ Los ejes son independientes:
 **Sin conexión en el celular:** el cierre queda “pendiente de envío” en el teléfono y se reintenta con la misma clave; la base lo reconoce y no lo duplica. El éxito solo se muestra cuando el servidor lo guardó.
 
 **Correcciones:** solo Mauricio (o `corregir_entregas`) revierte un cierre, con motivo. El intento revertido se conserva y la corrección queda en el historial con su autor.
+
+## Pedidos de empresa (cotizaciones aceptadas)
+
+Migración `20261211000002_pedidos_empresa_desde_cotizacion.sql`.
+
+- Al marcar una cotización emitida o enviada como **Aceptada**, se crea su pedido de reparto en *Pedidos* (origen **Empresa**, número `PD-…`), en la fecha que indicó la cotización. Queda **confirmado** (la aceptación cuenta como confirmación), así que entra a la planificación de las 00:30, a las rutas y al manifiesto igual que un pedido a domicilio. También acepta *Cambiar fecha* (incluido el cambio a hoy), anular y cierre de entrega.
+- Toma de la cotización: cliente, contacto, teléfono, dirección y comuna, líneas (precio neto), descuento, despacho, IVA y total, condición de pago y observaciones. Medio de pago registrado: transferencia; la condición pactada se ve en el detalle del pedido. No genera comisión.
+- **Queda por programar** (no se crea el pedido) si la cotización no indicó fecha, si la fecha ya pasó o no es día de reparto, si falta dirección o teléfono, o si la comuna no tiene reparto activo. Aparece en *Portal › Pedidos › Cotizaciones de empresa aceptadas por programar* (y en el inicio) con el motivo; Mauricio indica la fecha y completa lo que falte, también desde la página de la cotización.
+- Una cotización genera un solo pedido: no se duplica aunque se reintente. El historial de la cotización registra *Pedido de reparto creado* o *pedido por programar*.
+- Los pedidos de la tabla antigua `pedidos` (modelo inicial de empresas) no se usan para el reparto.
+- Pruebas: `supabase/tests/verificacion_empresa.sql`.
 
 ## Proceso de las 00:30 y el horario de Chile
 

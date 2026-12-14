@@ -7,10 +7,12 @@ import { cargarCatalogo, ErrorDatos, eventosCotizacion, obtenerCotizacion, obten
 import { estadoBorrador, nombreArchivo } from "@/lib/portal/servicio-cotizacion";
 import { nombreDestinatario } from "@/lib/cotizacion-formal/faltantes";
 import { proveedorCorreoConfigurado } from "@/lib/correo/proveedor";
-import { clp, fechaConAnio } from "@/lib/formato";
+import { clp, fechaConAnio, fechaLarga } from "@/lib/formato";
 import { EditorBorrador } from "@/components/portal/EditorBorrador";
 import { AccionesEmitida } from "@/components/portal/AccionesEmitida";
 import { Estado, fechaHora } from "@/components/portal/ui";
+import { pedidoDeCotizacion } from "@/lib/domicilio/gestion";
+import { ProgramarPedidoEmpresa } from "@/components/operacion/ProgramarPedidoEmpresa";
 
 export const metadata: Metadata = { title: "Cotización" };
 
@@ -27,6 +29,8 @@ const EVENTOS: Record<string, string> = {
   correo_enviado: "Correo enviado por el proveedor",
   correo_fallido: "Falló el envío por correo",
   envio_confirmado: "Envío confirmado",
+  pedido_creado: "Pedido de reparto creado",
+  pedido_pendiente: "Aceptada: pedido por programar",
 };
 
 function detalleEvento(tipo: string, d: Record<string, unknown>): string {
@@ -35,6 +39,8 @@ function detalleEvento(tipo: string, d: Record<string, unknown>): string {
   if (tipo === "correo_enviado" || tipo === "correo_fallido") return [d.para && `a ${d.para}`, d.error && String(d.error)].filter(Boolean).join(" · ");
   if (tipo === "emitida") return `folio ${d.folio}${Number(d.revision) > 1 ? ` rev. ${d.revision}` : ""}`;
   if (tipo === "revision_creada") return `revisión ${d.nueva_revision}`;
+  if (tipo === "pedido_creado") return `${d.pedido} para el ${d.fecha}`;
+  if (tipo === "pedido_pendiente") return String(d.motivo ?? "");
   return "";
 }
 
@@ -48,11 +54,13 @@ export default async function Cotizacion({ params }: { params: Promise<{ id: str
     if (e instanceof ErrorDatos && e.estado === 404) notFound();
     throw e;
   });
-  const [dest, eventos, revisiones] = await Promise.all([
+  const [dest, eventos, revisiones, pedido] = await Promise.all([
     obtenerDestinatario(sb, cot.empresa_id),
     eventosCotizacion(sb, id),
     cot.folio ? revisionesDeFolio(sb, cot.folio) : Promise.resolve([]),
+    cot.estado === "aceptada" ? pedidoDeCotizacion(sb, id) : Promise.resolve(null),
   ]);
+  const motivoPendiente = eventos.find((e) => e.tipo === "pedido_pendiente")?.detalle?.motivo;
   const titulo = cot.folio ? `${cot.folio}${cot.revision > 1 ? ` rev. ${cot.revision}` : ""}` : "Nueva cotización";
 
   let cuerpo: React.ReactNode;
@@ -123,6 +131,24 @@ export default async function Cotizacion({ params }: { params: Promise<{ id: str
         </div>
         {cot.estado === "borrador" && cot.revision > 1 && <p className="mt-1 text-sm text-marino-suave">Revisión {cot.revision} en preparación. La revisión anterior sigue vigente hasta que emitas esta.</p>}
       </div>
+      {cot.estado === "aceptada" && cot.snapshot && (
+        <section className="mb-8 rounded-xl border border-celeste-borde bg-white p-5" aria-labelledby="pedido-empresa">
+          <h2 id="pedido-empresa" className="text-xl font-bold">Pedido de reparto</h2>
+          {pedido ? (
+            <p className="mt-2 text-sm">Pedido <Link href={`/portal/pedidos/${pedido.id}`} className="font-semibold text-agua underline">{pedido.numero}</Link> programado para el {fechaLarga(pedido.fecha_programada)}. Se gestiona en Pedidos (cambio de fecha, rutas y entrega).</p>
+          ) : (
+            <>
+              <p className="mt-2 text-sm text-aviso-texto">Por programar{motivoPendiente ? `: ${String(motivoPendiente)}` : "."} Indica la fecha (y lo que falte) para crear el pedido.</p>
+              <ProgramarPedidoEmpresa
+                cotizacionId={cot.id}
+                fechaSugerida={cot.snapshot.entrega.fechaIndicada ? cot.snapshot.entrega.fechaEntrega : null}
+                direccion={cot.snapshot.entrega.direccion ?? cot.snapshot.destinatario.direccion}
+                telefono={cot.snapshot.destinatario.telefono}
+              />
+            </>
+          )}
+        </section>
+      )}
       {cuerpo}
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2">

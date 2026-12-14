@@ -34,11 +34,13 @@ function detalleEvento(d: Record<string, unknown>): string {
   if (d.receptor) partes.push(`recibió ${d.receptor}`);
   if (d.monto) partes.push(clp(Number(d.monto)));
   if (d.ruta && typeof d.ruta === "string" && d.ruta.startsWith("R-")) partes.push(`ruta ${d.ruta}`);
-  if (d.origen) partes.push(d.origen === "automatico" ? "proceso automático" : "manual");
+  if (d.origen === "automatico" || d.origen === "manual") partes.push(d.origen === "automatico" ? "proceso automático" : "manual");
+  else if (d.origen === "empresa") partes.push("pedido de empresa");
   if (d.aviso) partes.push(String(d.aviso));
   if (d.avisoCapacidad) partes.push(`Atención: ${d.avisoCapacidad}`);
   if (d.resultadoAnterior) partes.push(`anulaba ${d.resultadoAnterior}`);
   if (d.vendedor) partes.push(`ingresado por ${d.vendedor}`);
+  if (d.cotizacion) partes.push(`cotización ${d.cotizacion}${Number(d.revision) > 1 ? ` rev. ${d.revision}` : ""}`);
   return partes.join(" · ");
 }
 
@@ -115,13 +117,14 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           {p.precios_con_iva && <p className="mt-1 text-xs text-marino-suave">Precios a domicilio con IVA incluido.</p>}
           <dl className="mt-3 space-y-1 border-t border-celeste-borde pt-3 text-sm">
             {(p.precios_con_iva ? p.envases_final ?? 0 : p.envases_neto) > 0 && <div className="flex justify-between"><dt>Envases nuevos</dt><dd className="tabular-nums">{clp(p.precios_con_iva ? p.envases_final ?? 0 : p.envases_neto)}</dd></div>}
+            {Number(p.condiciones?.descuentoNeto ?? 0) > 0 && <div className="flex justify-between"><dt>Descuento (neto)</dt><dd className="tabular-nums">−{clp(Number(p.condiciones?.descuentoNeto))}</dd></div>}
             <div className="flex justify-between"><dt>Despacho</dt><dd className="tabular-nums">{p.despacho_neto ? clp(p.precios_con_iva ? p.despacho_final ?? p.despacho_neto : p.despacho_neto) : "Sin costo"}</dd></div>
             <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd className="tabular-nums">{clp(p.total)}</dd></div>
             <div className="flex justify-between text-xs text-marino-suave"><dt>Neto · IVA</dt><dd className="tabular-nums">{clp(p.neto)} · {clp(p.iva)}</dd></div>
             <div className="flex justify-between"><dt>Pagado</dt><dd className="tabular-nums">{clp(p.monto_pagado)}</dd></div>
             <div className="flex justify-between"><dt>Medio de pago</dt><dd>{ETIQUETA_MEDIO[p.medio_pago]}</dd></div>
           </dl>
-          <p className="mt-3 text-xs text-marino-suave">Recibido {fechaHora(p.creado_en)}.{p.confirmado_en && ` Confirmado ${fechaHora(p.confirmado_en)} (${p.metodo_confirmacion === "telefono" ? "teléfono" : "comprobante"}).`}</p>
+          <p className="mt-3 text-xs text-marino-suave">Recibido {fechaHora(p.creado_en)}.{p.confirmado_en && ` Confirmado ${fechaHora(p.confirmado_en)} (${p.metodo_confirmacion === "telefono" ? "teléfono" : p.metodo_confirmacion === "cotizacion" ? "cotización aceptada" : "comprobante"}).`}</p>
 
           <h2 className="mt-6 text-xl font-bold">Comprobantes</h2>
           {d.comprobantes.length === 0 ? <p className="mt-2 text-sm text-marino-suave">Sin comprobantes.</p> : (
@@ -153,7 +156,11 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
             </ul>
           </div>
         ) : (
-          <p className="mt-2 text-sm text-marino-suave">{p.origen === "propietario" ? "Ingresado por Mauricio" : "Pedido web"}: no genera comisión.</p>
+          p.origen === "empresa" && p.cotizacion_id ? (
+            <p className="mt-2 text-sm text-marino-suave">Pedido de empresa generado al aceptar la cotización <Link href={`/portal/cotizaciones/${p.cotizacion_id}`} className="font-semibold text-agua underline">{String(p.condiciones?.cotizacion ?? "")}{Number(p.condiciones?.revision ?? 1) > 1 ? ` rev. ${p.condiciones?.revision}` : ""}</Link>{p.condiciones?.condicionPago ? ` · Pago: ${String(p.condiciones.condicionPago)}` : ""}. No genera comisión.</p>
+          ) : (
+            <p className="mt-2 text-sm text-marino-suave">{p.origen === "propietario" ? "Ingresado por Mauricio" : "Pedido web"}: no genera comisión.</p>
+          )
         )}
       </section>
 

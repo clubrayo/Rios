@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { paginaPropietario } from "@/lib/auth/servidor";
-import { contarPendientes, listarPedidos, pedidosFechaNoOperativa, type FiltrosPedidos } from "@/lib/domicilio/gestion";
+import { contarPendientes, cotizacionesPorProgramar, listarPedidos, pedidosFechaNoOperativa, type FiltrosPedidos } from "@/lib/domicilio/gestion";
 import { ETIQUETA_ESTADO, ETIQUETA_PAGO, type EstadoPedido, type PagoEstado } from "@/lib/domicilio/tipos";
 import { esFechaValida } from "@/lib/chile/fecha";
 import { clp, telefonoChile } from "@/lib/formato";
 import { Titulo, fechaCorta, fechaHora } from "@/components/portal/ui";
 import { Chip, ChipConfirmacion, ChipEstado, ChipPago } from "@/components/operacion/etiquetas";
+import { ProgramarPedidoEmpresa } from "@/components/operacion/ProgramarPedidoEmpresa";
 
 export const metadata: Metadata = { title: "Pedidos a domicilio" };
 
@@ -25,7 +26,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     geo: p.geo === "pendiente" || p.geo === "no_localizable" || p.geo === "ubicado" ? p.geo : undefined,
     q: p.q?.slice(0, 60),
   };
-  const [filas, n, noOperativos] = await Promise.all([listarPedidos(a.supabase, f), contarPendientes(a.supabase), pedidosFechaNoOperativa(a.supabase)]);
+  const [filas, n, noOperativos, porProgramar] = await Promise.all([listarPedidos(a.supabase, f), contarPendientes(a.supabase), pedidosFechaNoOperativa(a.supabase), cotizacionesPorProgramar(a.supabase)]);
   const rapidos = [
     { texto: "Por confirmar", n: n.porConfirmar, href: "/portal/pedidos?estado=SOLICITADO&confirmacion=pendiente" },
     { texto: "Comprobantes por revisar", n: n.enRevision, href: "/portal/pedidos?estado=SOLICITADO&pago=en_revision" },
@@ -54,6 +55,22 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
               <li key={x.id} className="rounded-lg bg-white/70 px-3 py-2">
                 <Link href={`/portal/pedidos/${x.id}`} className="font-semibold underline">{x.numero}</Link> · {fechaCorta(x.fecha_programada)}
                 <span className="block text-xs">{x.motivo} · {x.solicitante_nombre}, {x.comuna}{x.confirmacion === "pendiente" ? " · por confirmar" : ""}{x.origen === "vendedor" ? " · de vendedor" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {porProgramar.length > 0 && (
+        <section id="empresas-por-programar" className="mb-6 rounded-xl border border-celeste-borde bg-white p-4" aria-labelledby="titulo-por-programar">
+          <h2 id="titulo-por-programar" className="font-display text-xl font-bold">Cotizaciones de empresa aceptadas por programar: {porProgramar.length}</h2>
+          <p className="mt-1 text-sm text-marino-suave">Aún no tienen pedido de reparto porque la cotización no indicó fecha o le falta algún dato. Al crear el pedido queda confirmado y entra a la planificación de esa fecha.</p>
+          <ul className="mt-3 divide-y divide-celeste-borde">
+            {porProgramar.map((c) => (
+              <li key={c.id} className="py-3">
+                <p className="text-sm"><Link href={`/portal/cotizaciones/${c.id}`} className="font-semibold text-agua underline">{c.folio}{c.revision > 1 ? ` rev. ${c.revision}` : ""}</Link> · {c.cliente ?? "Cliente"} · {c.comuna ?? "sin comuna"} · {clp(c.total)}</p>
+                <p className="text-xs text-aviso-texto">{c.motivo}</p>
+                <ProgramarPedidoEmpresa cotizacionId={c.id} fechaSugerida={c.fecha_indicada ? c.fecha_cotizada : null} direccion={c.direccion} telefono={c.telefono} />
               </li>
             ))}
           </ul>
@@ -128,6 +145,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                       {x.estado === "SOLICITADO" && <ChipConfirmacion c={x.confirmacion} />}
                       <ChipPago e={x.pago_estado} />
                       {x.origen === "vendedor" && <Chip tono="indigo">Vendedor</Chip>}
+                      {x.origen === "empresa" && <Chip tono="indigo">Empresa</Chip>}
                       {x.ruta ? <Chip tono="indigo">Ruta {x.ruta.numero}</Chip> : x.estado === "SOLICITADO" && x.confirmacion === "confirmado" && <Chip tono="ambar">Sin asignar</Chip>}
                       {x.geo_estado !== "ubicado" && x.estado === "SOLICITADO" && <Chip tono="rojo">{x.geo_estado === "no_localizable" ? "No localizable" : "Sin ubicar"}</Chip>}
                     </div>

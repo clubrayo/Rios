@@ -75,7 +75,8 @@ export function AccionesEmitida(p: Props) {
   }
 
   async function responder(estado: "aceptada" | "rechazada") {
-    if (!window.confirm(`¿Marcar la cotización como ${estado}?`)) return;
+    const aviso = estado === "aceptada" ? " Se creará el pedido de reparto en la fecha indicada; si no tiene fecha o le falta un dato, quedará por programar." : "";
+    if (!window.confirm(`¿Marcar la cotización como ${estado}?${aviso}`)) return;
     const r = await enviarJson(`${base}/estado`, "POST", { estado });
     if (!r.datos.ok) return setMsg({ ok: false, texto: r.datos.error ?? "No se pudo cambiar el estado." });
     window.location.reload();

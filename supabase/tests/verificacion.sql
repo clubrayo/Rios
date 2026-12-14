@@ -237,5 +237,7 @@ select pg_temp.esperar((select count(*) from historial_precios hp join productos
 \ir verificacion_portal.sql
 \ir verificacion_pedidos.sql
 \ir verificacion_ventas.sql
+\ir verificacion_cambio_fecha.sql
+\ir verificacion_empresa.sql
 
 \echo '=== TODAS LAS VERIFICACIONES DE BASE DE DATOS PASARON ==='

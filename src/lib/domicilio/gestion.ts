@@ -30,7 +30,7 @@ export interface FilaPedidoLista {
   pago_estado: PagoEstado;
   medio_pago: MedioPago;
   geo_estado: GeoEstado;
-  /** web | vendedor | propietario */
+  /** web | vendedor | propietario | empresa */
   origen: string;
   /** Ruta pendiente en la que está (si está asignado). */
   ruta: { id: string; numero: string } | null;
@@ -102,6 +102,8 @@ export interface DetallePedido {
     notas_internas: string | null;
     confirmado_en: string | null;
     nota_confirmacion: string | null;
+    cotizacion_id: string | null;
+    condiciones: Record<string, unknown> | null;
     entregado_en: string | null;
     recibido_por: string | null;
     motivo_anulacion: string | null;
@@ -161,6 +163,37 @@ export async function pedidosFechaNoOperativa(sb: SupabaseClient): Promise<Pedid
   const e = traducirError(r.error);
   if (e) throw e;
   return (r.data ?? []) as PedidoFechaNoOperativa[];
+}
+
+/** Cotización de empresa aceptada que todavía no tiene pedido (ver cotizaciones_por_programar()). */
+export interface CotizacionPorProgramar {
+  id: string;
+  folio: string;
+  revision: number;
+  cliente: string | null;
+  comuna: string | null;
+  direccion: string | null;
+  telefono: string | null;
+  fecha_cotizada: string | null;
+  fecha_indicada: boolean;
+  total: number;
+  aceptada_en: string | null;
+  motivo: string;
+}
+
+export async function cotizacionesPorProgramar(sb: SupabaseClient): Promise<CotizacionPorProgramar[]> {
+  const r = await sb.rpc("cotizaciones_por_programar");
+  const e = traducirError(r.error);
+  if (e) throw e;
+  return (r.data ?? []) as CotizacionPorProgramar[];
+}
+
+/** Pedido generado por una cotización (null si aún no tiene). */
+export async function pedidoDeCotizacion(sb: SupabaseClient, cotizacionId: string): Promise<{ id: string; numero: string; fecha_programada: string; estado: string } | null> {
+  const r = await sb.from("pedidos_domicilio").select("id, numero, fecha_programada, estado").eq("cotizacion_id", cotizacionId).maybeSingle();
+  const e = traducirError(r.error);
+  if (e) throw e;
+  return r.data as { id: string; numero: string; fecha_programada: string; estado: string } | null;
 }
 
 export async function contarPendientes(sb: SupabaseClient) {

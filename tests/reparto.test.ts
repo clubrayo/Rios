@@ -4,7 +4,7 @@ import { enlaceGoogleMaps, enlaceWaze } from "@/lib/reparto/navegacion";
 import { configMapas, geocodificar, optimizarRuta } from "@/lib/reparto/mapas/ors";
 import { secretoCoincide, secretoDeEncabezado } from "@/lib/reparto/proceso";
 import { generarPdfManifiesto } from "@/lib/pdf/manifiesto";
-import { cierreParada, leerCoordenadas, configuracionOperacion } from "@/lib/portal/esquemas-operacion";
+import { cierreParada, leerCoordenadas, configuracionOperacion, programarPedidoEmpresa } from "@/lib/portal/esquemas-operacion";
 import { destinoPorRol } from "@/lib/auth/acceso";
 
 const pedido = (id: string, extra: Partial<FilaPedido> = {}): FilaPedido => ({
@@ -136,6 +136,15 @@ describe("cierre de parada y configuración", () => {
   it("lee coordenadas copiadas desde Google Maps", () => {
     expect(leerCoordenadas("-33.4489, -70.6693")).toEqual({ lat: -33.4489, lng: -70.6693 });
     expect(leerCoordenadas("Santiago")).toBeNull();
+  });
+
+  it("programar el pedido de una cotización de empresa exige fecha válida; teléfono y dirección son opcionales", () => {
+    expect(programarPedidoEmpresa.safeParse({ fecha: "2027-01-08" }).success).toBe(true);
+    expect(programarPedidoEmpresa.safeParse({ fecha: "2027-01-08", telefono: "+56 9 4444 5555", direccion: "Moneda 900, piso 3" }).success).toBe(true);
+    expect(programarPedidoEmpresa.safeParse({}).success).toBe(false);
+    expect(programarPedidoEmpresa.safeParse({ fecha: "2027-02-30" }).success).toBe(false);
+    expect(programarPedidoEmpresa.safeParse({ fecha: "2027-01-08", direccion: "x".repeat(201) }).success).toBe(false);
+    expect(programarPedidoEmpresa.safeParse({ fecha: "2027-01-08", origen: "vendedor" }).success).toBe(false);
   });
 
   it("valida la configuración operativa (horarios coherentes, punto de salida en la RM)", () => {

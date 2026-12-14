@@ -24,6 +24,8 @@
 | Geocodificación automática | ⚙️ Mismo adaptador; sin clave: ubicación del cliente o coordenadas pegadas desde Google Maps |
 | Interfaz para operadores (no propietario) | ❌ Los permisos existen en la base (`otorgar_permiso`), pero el portal es solo de Mauricio |
 | Notificaciones al cliente (WhatsApp/correo al confirmar) | ❌ No implementadas: Mauricio confirma por teléfono |
+| Pedidos de empresa desde cotizaciones aceptadas | ✅ Implementado y probado (11-12-2026, docs/OPERACION.md). Requiere aplicar la migración `20261211000002` |
+| Cambio de fecha a hoy desde el portal | ✅ Implementado y probado (11-12-2026). Requiere aplicar la migración `20261211000001` |
 | Vendedores y comisiones | ✅ Implementado y probado (Etapa 5, docs/VENTAS.md). Requiere aplicar la migración y habilitar las cuentas |
 | Pago de comisiones (liquidación) | ❌ No implementado: el módulo calcula y registra; el pago se hace fuera del sistema |
 

@@ -19,6 +19,13 @@ export const accionPedido = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("agregar_a_ruta"), rutaId: uuid }),
 ]);
 
+/** Programar el pedido de una cotización de empresa aceptada (fecha y, si faltan, contacto y dirección). */
+export const programarPedidoEmpresa = z.object({
+  fecha,
+  telefono: z.string().trim().max(30).optional(),
+  direccion: z.string().trim().max(200).optional(),
+}).strict();
+
 export const revisionComprobante = z.discriminatedUnion("aprobar", [
   z.object({ aprobar: z.literal(true), monto, nota: z.string().trim().max(500).optional() }),
   z.object({ aprobar: z.literal(false), nota: z.string().trim().min(3, "Indica el motivo del rechazo").max(500) }),
