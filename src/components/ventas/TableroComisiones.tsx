@@ -148,6 +148,7 @@ export function TableroComisiones({ r, f, mostrarVendedor = false }: { r: Resume
                   <tr key={c.comisionId} className="align-top">
                     <td className="px-3 py-2 font-semibold">
                       {mostrarVendedor ? <Link href={`/portal/pedidos/${c.pedidoId}`} className="text-agua underline">{c.numero}</Link> : c.numero}
+                      {c.ingresadoPor === "propietario" && <span className="block text-xs font-normal text-marino-suave">Ingresado por Mauricio</span>}
                     </td>
                     {mostrarVendedor && <td className="px-3 py-2">{c.vendedorNombre}</td>}
                     <td className="px-3 py-2 whitespace-nowrap">{fechaHora(c.creadoEn)}</td>

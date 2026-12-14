@@ -12,6 +12,7 @@ import { ETIQUETA_MEDIO } from "@/lib/domicilio/tipos";
 import { clp, fechaLarga, telefonoChile } from "@/lib/formato";
 import { fechaCorta, fechaHora } from "@/components/portal/ui";
 import { comisionDePedido } from "@/lib/ventas/repo";
+import { textoAtribuidaA, textoEventoCreado, textoIngresadoPor } from "@/lib/ventas/atribucion";
 import { ETIQUETA_BASE, ETIQUETA_COMISION, ETIQUETA_MOVIMIENTO, fechaLocal } from "@/lib/ventas/periodos";
 import { Chip, ChipConfirmacion, ChipEstado, ChipPago } from "@/components/operacion/etiquetas";
 import { AccionesPedido, RevertirCierre, RevisarComprobante } from "@/components/operacion/AccionesPedido";
@@ -39,7 +40,8 @@ function detalleEvento(d: Record<string, unknown>): string {
   if (d.aviso) partes.push(String(d.aviso));
   if (d.avisoCapacidad) partes.push(`Atención: ${d.avisoCapacidad}`);
   if (d.resultadoAnterior) partes.push(`anulaba ${d.resultadoAnterior}`);
-  if (d.vendedor) partes.push(`ingresado por ${d.vendedor}`);
+  const creado = textoEventoCreado(d);
+  if (creado) partes.push(creado);
   if (d.cotizacion) partes.push(`cotización ${d.cotizacion}${Number(d.revision) > 1 ? ` rev. ${d.revision}` : ""}`);
   return partes.join(" · ");
 }
@@ -59,6 +61,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
   const p = d.pedido;
   const pendiente = montoPendiente(p);
   const comision = p.origen === "vendedor" ? await comisionDePedido(a.supabase, id) : null;
+  const atrib = { origen: p.origen, ingresadoPor: (p.ingresado_por as string | null | undefined) ?? null, vendedor: comision?.vendedor ?? null };
   const signo = (n: number) => (n < 0 ? `−\u2060${clp(-n)}` : clp(n));
   return (
     <>
@@ -147,9 +150,13 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
 
       <section className="mt-6 rounded-xl border border-celeste-borde bg-white p-5">
         <h2 className="text-xl font-bold">Origen y comisión</h2>
+        <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+          <div><dt className="font-semibold">Ingresado por</dt><dd>{textoIngresadoPor(atrib)}</dd></div>
+          <div><dt className="font-semibold">Venta atribuida a</dt><dd>{textoAtribuidaA(atrib)} <span className="text-marino-suave">· fija, no se cambia</span></dd></div>
+        </dl>
         {comision ? (
-          <div className="mt-2 text-sm">
-            <p>Ingresado por el vendedor <strong>{comision.vendedor}</strong> (atribución fija). Comisión de <strong>{clp(comision.monto)}</strong>: {(comision.tasa * 100).toLocaleString("es-CL")} % sobre {clp(comision.baseMonto)} ({ETIQUETA_BASE[comision.baseTipo] ?? comision.baseTipo}).</p>
+          <div className="mt-3 text-sm">
+            <p>Comisión de <strong>{clp(comision.monto)}</strong>: {(comision.tasa * 100).toLocaleString("es-CL")} % sobre {clp(comision.baseMonto)} ({ETIQUETA_BASE[comision.baseTipo] ?? comision.baseTipo}).</p>
             <p className="mt-1">Estado: <strong>{ETIQUETA_COMISION[comision.estado]}</strong>{comision.ganadaEn && ` · ganada el ${fechaCorta(fechaLocal(comision.ganadaEn))}`}{comision.anuladaEn && ` · anulada el ${fechaCorta(fechaLocal(comision.anuladaEn))}`}.</p>
             <ul className="mt-2 space-y-1 border-l-2 border-celeste-borde pl-3 text-xs">
               {comision.movimientos.map((m) => <li key={m.id}>{fechaHora(m.creadoEn)} · {ETIQUETA_MOVIMIENTO[m.tipo]} · {m.motivo}{m.efectoGanada ? ` · ${signo(m.efectoGanada)}` : ""}</li>)}
@@ -159,7 +166,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           p.origen === "empresa" && p.cotizacion_id ? (
             <p className="mt-2 text-sm text-marino-suave">Pedido de empresa generado al aceptar la cotización <Link href={`/portal/cotizaciones/${p.cotizacion_id}`} className="font-semibold text-agua underline">{String(p.condiciones?.cotizacion ?? "")}{Number(p.condiciones?.revision ?? 1) > 1 ? ` rev. ${p.condiciones?.revision}` : ""}</Link>{p.condiciones?.condicionPago ? ` · Pago: ${String(p.condiciones.condicionPago)}` : ""}. No genera comisión.</p>
           ) : (
-            <p className="mt-2 text-sm text-marino-suave">{p.origen === "propietario" ? "Ingresado por Mauricio" : "Pedido web"}: no genera comisión.</p>
+            <p className="mt-2 text-sm text-marino-suave">{p.origen === "propietario" ? "Venta propia" : "Pedido web"}: no genera comisión.</p>
           )
         )}
       </section>

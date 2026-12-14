@@ -60,10 +60,22 @@ function Seccion({ n, titulo, children }: { n: number; titulo: string; children:
 /**
  * Formulario de pedido a domicilio. `modo="vendedor"` es el mismo formulario usado desde el
  * portal del vendedor: mismas validaciones y cálculo, otro destino (la base atribuye el
- * pedido al vendedor de la sesión) y textos dirigidos al vendedor.
+ * pedido al vendedor de la sesión) y textos dirigidos al vendedor. `modo="propietario"` es el
+ * mismo formulario desde el portal de Mauricio, con el selector obligatorio "Venta atribuida a"
+ * (venta propia o un vendedor activo); la base valida el permiso y el vendedor.
  */
-export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomicilio; modo?: "publico" | "vendedor" }) {
+export function FormularioPedido({ d, modo = "publico", vendedores = [] }: {
+  d: DatosPaginaDomicilio;
+  modo?: "publico" | "vendedor" | "propietario";
+  /** Solo modo propietario: vendedores activos con cuenta vinculada. */
+  vendedores?: { id: string; nombre: string }[];
+}) {
   const vendedor = modo === "vendedor";
+  const propietario = modo === "propietario";
+  /** Lo ingresa el equipo (vendedor o Mauricio) por un cliente. */
+  const interno = modo !== "publico";
+  const [atribucion, setAtribucion] = useState<string>("propietario");
+  const nombreAtribucion = atribucion === "propietario" ? "Mauricio Ríos (venta propia)" : vendedores.find((v) => v.id === atribucion)?.nombre ?? "vendedor";
   const vendibles = useMemo(() => d.productos.filter((p) => p.precioFinal !== null), [d.productos]);
   const porConfirmar = d.productos.filter((p) => p.precioFinal === null);
   const comunas = d.coberturas.filter((c) => c.activa).map((c) => c.comuna).sort((a, b) => a.localeCompare(b, "es"));
@@ -177,7 +189,7 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
       if (!telefonoCl(String(f.get("destinatarioTelefono") ?? ""))) err.destinatarioTelefono = "Escribe un teléfono de contacto válido.";
     }
     if (!medio) err.medioPago = "Elige cómo vas a pagar.";
-    if (!f.get("aceptaContacto")) err.aceptaContacto = vendedor ? "Confirma que el cliente aceptó que lo llamemos para confirmar." : "Necesitamos poder llamarte para confirmar el pedido.";
+    if (!f.get("aceptaContacto")) err.aceptaContacto = interno ? "Confirma que el cliente aceptó que lo llamemos para confirmar." : "Necesitamos poder llamarte para confirmar el pedido.";
     setErrores(err);
     setErrorGeneral(null);
     if (Object.keys(err).length) {
@@ -212,8 +224,9 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
       aceptaContacto: true,
       sitioWeb: f.get("sitioWeb") || undefined,
       abiertoMs: Date.now() - abierto.current,
+      ...(propietario ? { ventaAtribuidaA: atribucion } : {}),
     };
-    const r = await enviarJson<{ numero: string; token?: string; repetido: boolean; total: number; fechaProgramada: string; medioPago: MedioPago; errores?: { campo: string; mensaje: string }[] }>(vendedor ? "/api/ventas/pedidos" : "/api/domicilio/pedidos", "POST", cuerpo);
+    const r = await enviarJson<{ numero: string; token?: string; repetido: boolean; total: number; fechaProgramada: string; medioPago: MedioPago; errores?: { campo: string; mensaje: string }[] }>(vendedor ? "/api/ventas/pedidos" : propietario ? "/api/portal/pedidos" : "/api/domicilio/pedidos", "POST", cuerpo);
     if (r.estado === 0 || r.estado >= 500 && r.estado !== 503) {
       // No sabemos si llegó: se puede reintentar con la misma clave sin duplicar el pedido.
       setEnvio({ tipo: "sin_conexion" });
@@ -233,19 +246,21 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
   if (envio.tipo === "listo") {
     const paso = siguientePaso({ numero: envio.numero, medioPago: envio.medio, atencion: d.atencion, ahora: new Date(), zona: d.zonaHoraria, feriados: d.feriados, hayDatosTransferencia: d.hayDatosTransferencia });
     const enlace = envio.token ? `/pedido/seguimiento#n=${encodeURIComponent(envio.numero)}&t=${envio.token}` : null;
-    if (vendedor) {
+    if (interno) {
       const enlaceCompleto = enlace && typeof window !== "undefined" ? `${window.location.origin}${enlace}` : enlace;
       const e = estadoAtencion(d.atencion, new Date(), d.zonaHoraria, d.feriados);
       return (
         <div ref={confirmacionRef} className="ticket mx-auto max-w-2xl scroll-mt-6" role="status">
           <div className="p-6 sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-wide text-hoja">{envio.repetido ? "Este pedido ya estaba registrado" : "Pedido ingresado a tu nombre"}</p>
+            <p className="text-sm font-semibold uppercase tracking-wide text-hoja">{envio.repetido ? "Este pedido ya estaba registrado" : propietario ? `Pedido ingresado · venta atribuida a ${nombreAtribucion}` : "Pedido ingresado a tu nombre"}</p>
             <p className="mt-1 font-display text-4xl font-bold">{envio.numero}</p>
             <p className="mt-2 text-marino-suave">Total {clp(envio.total)} (IVA incluido) · entrega solicitada para el {fechaLarga(envio.fecha)} · {ETIQUETA_MEDIO[envio.medio]}</p>
           </div>
           <div className="ticket-corte" aria-hidden="true" />
           <div className="space-y-3 p-6 text-sm sm:p-8">
-            <p>El pedido quedó <strong>SOLICITADO y pendiente de confirmación</strong>. Mauricio lo confirmará por teléfono con el cliente antes de agendarlo en un reparto. La comisión queda <strong>estimada</strong> y se gana cuando el pedido se entrega y se paga completo.</p>
+            <p>El pedido quedó <strong>SOLICITADO y pendiente de confirmación</strong>. {propietario
+              ? <>Confírmalo con el cliente antes de agendarlo en un reparto. {atribucion === "propietario" ? "Es una venta propia: no genera comisión." : <>La comisión del vendedor queda <strong>estimada</strong> y se gana cuando el pedido se entrega y se paga completo.</>}</>
+              : <>Mauricio lo confirmará por teléfono con el cliente antes de agendarlo en un reparto. La comisión queda <strong>estimada</strong> y se gana cuando el pedido se entrega y se paga completo.</>}</p>
             {e.configurado && !e.abierto && <p className="rounded-lg bg-aviso p-3 text-aviso-texto">{avisoFueraDeHorario(e, d.atencion)}</p>}
             {enlaceCompleto ? (
               <div className="rounded-lg bg-celeste p-4">
@@ -258,8 +273,8 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
               <p className="text-marino-suave">Este pedido ya estaba registrado; el enlace de seguimiento se entregó la primera vez.</p>
             )}
             <div className="flex flex-wrap gap-2 pt-2">
-              <a href="/ventas/nuevo" className="boton boton-primario">Ingresar otro pedido</a>
-              <a href="/ventas" className="boton boton-secundario">Ver mi tablero</a>
+              <a href={propietario ? "/portal/pedidos/nuevo" : "/ventas/nuevo"} className="boton boton-primario">Ingresar otro pedido</a>
+              <a href={propietario ? "/portal/pedidos" : "/ventas"} className="boton boton-secundario">{propietario ? "Ver pedidos" : "Ver mi tablero"}</a>
             </div>
           </div>
         </div>
@@ -302,6 +317,21 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
         <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
           <label>Sitio web <input name="sitioWeb" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
         </div>
+
+        {propietario && (
+          <section className="rounded-xl border border-celeste-borde bg-white p-5" aria-labelledby="titulo-atribucion">
+            <label htmlFor="ventaAtribuidaA" id="titulo-atribucion" className="font-display text-xl font-bold">Venta atribuida a</label>
+            <select id="ventaAtribuidaA" name="ventaAtribuidaA" required value={atribucion} onChange={(e) => setAtribucion(e.target.value)} className="campo mt-2"
+              aria-describedby="ayuda-atribucion" aria-invalid={errores.ventaAtribuidaA ? true : undefined}>
+              <option value="propietario">Mauricio Ríos — venta propia (sin comisión)</option>
+              {vendedores.map((v) => <option key={v.id} value={v.id}>{v.nombre} — vendedor (genera comisión)</option>)}
+            </select>
+            <p id="ayuda-atribucion" className="mt-2 text-sm text-marino-suave">
+              Es independiente del cliente y de quien recibe. El pedido queda registrado como ingresado por ti; si eliges un vendedor, aparece en su tablero y su comisión se calcula con las reglas vigentes. No se puede cambiar después.
+            </p>
+            {errores.ventaAtribuidaA && <p className="mt-1 text-sm text-error">{errores.ventaAtribuidaA}</p>}
+          </section>
+        )}
 
         <Seccion n={1} titulo="Productos">
           {vendibles.length === 0 && <p className="text-marino-suave">Aún no hay productos con precio vigente para pedir en línea.</p>}
@@ -389,12 +419,12 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
           </div>
         </Seccion>
 
-        <Seccion n={3} titulo={vendedor ? "Datos del cliente" : "Tus datos"}>
+        <Seccion n={3} titulo={interno ? "Datos del cliente" : "Tus datos"}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo id="solicitanteNombre" etiqueta={vendedor ? "Nombre del cliente" : "Tu nombre"} error={errores.solicitanteNombre}>
+            <Campo id="solicitanteNombre" etiqueta={interno ? "Nombre del cliente" : "Tu nombre"} error={errores.solicitanteNombre}>
               <input id="solicitanteNombre" name="solicitanteNombre" className="campo" autoComplete="name" maxLength={120} aria-invalid={!!errores.solicitanteNombre} />
             </Campo>
-            <Campo id="solicitanteTelefono" etiqueta={vendedor ? "Teléfono del cliente" : "Tu teléfono"} error={errores.solicitanteTelefono} ayuda={vendedor ? "Lo llamaremos a este número para confirmar." : "Te llamaremos a este número para confirmar."}>
+            <Campo id="solicitanteTelefono" etiqueta={interno ? "Teléfono del cliente" : "Tu teléfono"} error={errores.solicitanteTelefono} ayuda={interno ? "Lo llamaremos a este número para confirmar." : "Te llamaremos a este número para confirmar."}>
               <input id="solicitanteTelefono" name="solicitanteTelefono" className="campo" type="tel" inputMode="tel" autoComplete="tel" placeholder="+56 9 1234 5678" maxLength={20} aria-invalid={!!errores.solicitanteTelefono} />
             </Campo>
           </div>
@@ -438,7 +468,7 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
           <label className="flex items-start gap-3">
             <input type="checkbox" name="aceptaContacto" id="aceptaContacto" className="mt-1 h-5 w-5 accent-agua" />
             <span className="text-sm">
-              {vendedor
+              {interno
                 ? <>El cliente aceptó que lo contactemos por teléfono o WhatsApp para confirmar. El pedido queda <strong>pendiente de confirmación</strong> hasta que lo confirmemos.</>
                 : <>Acepto que me contacten por teléfono o WhatsApp para confirmar el pedido. El pedido queda <strong>pendiente de confirmación</strong> hasta que lo confirmemos.</>}
             </span>
@@ -450,7 +480,7 @@ export function FormularioPedido({ d, modo = "publico" }: { d: DatosPaginaDomici
       <aside className="lg:sticky lg:top-6 lg:self-start" aria-live="polite">
         <div className="ticket">
           <div className="p-5">
-            <h2 className="font-display text-2xl font-bold">{vendedor ? "Resumen del pedido" : "Tu pedido"}</h2>
+            <h2 className="font-display text-2xl font-bold">{interno ? "Resumen del pedido" : "Tu pedido"}</h2>
             {!lineas.length && <p className="mt-2 text-sm text-marino-suave">Agrega productos para ver el total.</p>}
             {lineas.length > 0 && !comuna && <p className="mt-2 text-sm text-marino-suave">Elige la comuna para calcular el despacho y el total.</p>}
             {calculando && <p className="mt-2 text-sm text-marino-suave">Calculando…</p>}

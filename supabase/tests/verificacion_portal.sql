@@ -125,12 +125,12 @@ select pg_temp.falla($$update cotizaciones set total = 1, iva = 0, neto_afecto =
 select pg_temp.falla($$update cotizaciones set borrador = '{}' where id = 'c0000000-0000-0000-0000-0000000000f1'$$, 'el contenido emitido no se puede editar');
 select pg_temp.falla($$update cotizaciones set snapshot = '{"emisor":{}}' where id = 'c0000000-0000-0000-0000-0000000000f1'$$, 'la copia emitida no se puede alterar');
 delete from cotizaciones where id = 'c0000000-0000-0000-0000-0000000000f1';
-delete from eventos_cotizacion;
+delete from eventos_cotizacion where true;
 select pg_temp.esperar(exists (select 1 from cotizaciones where id = 'c0000000-0000-0000-0000-0000000000f1')
   and (select count(*) from eventos_cotizacion) > 0, 'el propietario no puede borrar cotizaciones ni historial por la API');
 reset role;
 select pg_temp.falla($$delete from cotizaciones where id = 'c0000000-0000-0000-0000-0000000000f1'$$, 'ni un administrador de la base puede borrar una cotización');
-select pg_temp.falla($$delete from eventos_cotizacion$$, 'ni un administrador de la base puede borrar el historial');
+select pg_temp.falla($$delete from eventos_cotizacion where true$$, 'ni un administrador de la base puede borrar el historial');
 set role authenticated;
 
 insert into eventos_cotizacion (cotizacion_id, tipo, detalle) values ('c0000000-0000-0000-0000-0000000000f1', 'pdf_descargado', '{}');

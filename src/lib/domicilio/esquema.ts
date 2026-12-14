@@ -94,6 +94,19 @@ export function aRpcPedido(p: PedidoDomicilioEntrada) {
   };
 }
 
+/**
+ * "Venta atribuida a" en un pedido que ingresa el propietario: su venta propia o el id de un vendedor.
+ * Es obligatorio; la base verifica que el vendedor exista, esté activo y tenga cuenta vinculada.
+ */
+export const atribucionVenta = z.union([z.literal("propietario"), z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)], {
+  error: "Elige a quién se atribuye la venta",
+});
+
+/** Vendedor para crear_pedido_propietario (null = venta propia). */
+export function vendedorDeAtribucion(a: z.infer<typeof atribucionVenta>): string | null {
+  return a === "propietario" ? null : a.toLowerCase();
+}
+
 export const esquemaSeguimiento = z.object({
   numero: z.string().trim().regex(/^PD-\d{4}-\d{6}$/i, "Número de pedido no válido"),
   token: z.string().regex(/^[0-9a-f]{48}$/, "Enlace de seguimiento no válido"),

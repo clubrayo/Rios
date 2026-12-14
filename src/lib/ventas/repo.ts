@@ -24,7 +24,7 @@ interface FilaComision {
   pedido_creado_en: string;
   ganada_en: string | null;
   anulada_en: string | null;
-  pedidos_domicilio: { numero: string; creado_en: string; fecha_programada: string; estado: string; total: number } | { numero: string; creado_en: string; fecha_programada: string; estado: string; total: number }[] | null;
+  pedidos_domicilio: { numero: string; creado_en: string; fecha_programada: string; estado: string; total: number; ingresado_por: string | null } | { numero: string; creado_en: string; fecha_programada: string; estado: string; total: number; ingresado_por: string | null }[] | null;
   vendedores: { nombre: string } | { nombre: string }[] | null;
 }
 
@@ -47,7 +47,7 @@ export async function datosComisiones(sb: SupabaseClient, o: { desde: string; ha
   const desde = `${sumarDias(o.desde, -1)}T00:00:00Z`;
   const hasta = `${sumarDias(o.hasta, 2)}T00:00:00Z`;
   let qc = sb.from("comisiones")
-    .select("id, pedido_id, vendedor_id, tasa, base_tipo, base_monto, monto, estado, pedido_creado_en, ganada_en, anulada_en, pedidos_domicilio(numero, creado_en, fecha_programada, estado, total), vendedores(nombre)")
+    .select("id, pedido_id, vendedor_id, tasa, base_tipo, base_monto, monto, estado, pedido_creado_en, ganada_en, anulada_en, pedidos_domicilio(numero, creado_en, fecha_programada, estado, total, ingresado_por), vendedores(nombre)")
     .gte("pedido_creado_en", desde).lt("pedido_creado_en", hasta)
     .order("pedido_creado_en", { ascending: false }).limit(5000);
   let qm = sb.from("movimientos_comision")
@@ -79,6 +79,7 @@ export async function datosComisiones(sb: SupabaseClient, o: { desde: string; ha
       estado: f.estado,
       ganadaEn: f.ganada_en,
       anuladaEn: f.anulada_en,
+      ingresadoPor: p?.ingresado_por ?? null,
     };
   });
   const movimientos: MovimientoComision[] = revisar<FilaMovimiento[]>(m).map((f) => {

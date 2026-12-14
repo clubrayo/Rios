@@ -92,15 +92,49 @@ Cada pedido muestra su fecha de carga y su fecha de reconocimiento para concilia
 - Nota: sobre sus propios pedidos, el vendedor puede leer todas las columnas del pedido (incluidas las notas
   internas). Si Mauricio prefiere ocultarlas, se puede pasar a una vista con columnas limitadas.
 
+## Pedidos que ingresa Mauricio (Etapa 5.3)
+
+*Portal › Pedidos › Nuevo pedido* usa el mismo formulario y las mismas validaciones que el pedido web y el del
+vendedor (cobertura, mínimos, capacidad, horario, calendario y feriados), más el selector obligatorio
+**Venta atribuida a**:
+
+| Selección | Atribución (`origen`, `vendedor_id`) | Comisión | Tablero del vendedor |
+|---|---|---|---|
+| Mauricio Ríos — venta propia (predeterminada) | `propietario`, sin vendedor | No | No aparece |
+| Un vendedor activo con cuenta vinculada | `vendedor`, ese vendedor | Sí, con la tasa, la base, el reconocimiento y las reversas vigentes (sin cambios) | Aparece, marcado "Ingresado por Mauricio" |
+
+- La lista de vendedores se lee de la base en cada visita (hoy: Cristian Lizama y Claudia Godoy). Un vendedor
+  desactivado o sin cuenta vinculada no aparece y la base lo rechaza aunque se envíe su id.
+- **Quién ingresó** y **a quién se atribuye** se guardan por separado: `creado_por` (usuario) e `ingresado_por`
+  (`cliente`, `vendedor` o `propietario`) frente a `origen` y `vendedor_id`. El historial del pedido
+  ("Pedido recibido · ingresado por Mauricio · venta atribuida a …"), el movimiento de comisión
+  ("Venta atribuida al vendedor por el propietario") y el detalle del pedido (*Ingresado por* / *Venta atribuida a*)
+  muestran ambos.
+- La atribución se fija al crear el pedido: no hay pantalla para cambiarla y la base rechaza cualquier cambio
+  de `origen`, `vendedor_id`, `creado_por` o `ingresado_por`, también desde SQL.
+- Solo el propietario puede elegir vendedor: lo verifica la ruta `/api/portal/pedidos` (sesión de propietario)
+  y otra vez la base (`crear_pedido_propietario` exige `es_propietario()`). Los vendedores siguen usando
+  `/api/ventas/pedidos` y `crear_pedido_vendedor`, que toma el vendedor de la sesión y descarta cualquier otro.
+- Reenviar el mismo formulario (misma clave) devuelve el pedido ya creado; con otra atribución se rechaza. No se
+  duplica el pedido ni la comisión.
+- Los pedidos ya existentes no se modifican: `ingresado_por` queda vacío y se muestra según su origen.
+
 ## Migraciones
 
 `supabase/migrations/20261103000001_vendedores_comisiones.sql` — incremental: los pedidos existentes quedan como
 `origen = 'web'`, sin vendedor ni comisión. Aplicar después de las migraciones del 26-10-2026.
 
+`supabase/migrations/20261214000001_atribucion_venta_propietario.sql` (Etapa 5.3) — columna `ingresado_por`,
+`crear_pedido_propietario`, texto del movimiento de comisión y `DELETE … WHERE true` en `_ordenar_aproximado` y
+`_planificar_reparto`. No cambia pedidos, cotizaciones ni comisiones existentes.
+
 ## Pruebas
 
 - `npm run db:test` (sección 6): habilitación, atribución, aislamiento por RLS, ciclo completo de la comisión.
 - `supabase/e2e/ventas.mjs` (dentro de `npm run e2e`): las mismas reglas por URL, API y PostgREST.
+- `npm run db:test` (sección 9, `verificacion_atribucion.sql`): venta propia y atribuida, comisión, permisos,
+  visibilidad, inmutabilidad, reenvíos sin duplicados y ausencia de `DELETE` sin `WHERE` en funciones vigentes.
+- `tests/atribucion.test.ts`: selector obligatorio, campos de vendedor descartados, textos y resúmenes.
 
 ## Paso a producción (después de revisar)
 

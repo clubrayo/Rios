@@ -34,6 +34,8 @@ export interface ComisionPedido {
   estado: EstadoComision;
   ganadaEn: string | null;
   anuladaEn: string | null;
+  /** Quién ingresó el pedido (propietario = Mauricio lo atribuyó al vendedor). Opcional en pedidos anteriores. */
+  ingresadoPor?: string | null;
 }
 
 export interface MovimientoComision {

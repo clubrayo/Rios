@@ -192,7 +192,7 @@ select pg_temp.esperar((select estado from comisiones where pedido_id = :'pv1b')
   and (select sum(m.efecto_ganada) from movimientos_comision m join comisiones c on c.id = m.comision_id where c.pedido_id = :'pv1b') = 0,
   'anular un pedido con comisión ganada registra la reversa y deja la ganada en $0');
 select pg_temp.falla($$update movimientos_comision set efecto_ganada = 0$$, 'el historial de comisiones no se puede modificar');
-select pg_temp.falla($$delete from movimientos_comision$$, 'el historial de comisiones no se puede borrar');
+select pg_temp.falla($$delete from movimientos_comision where true$$, 'el historial de comisiones no se puede borrar');
 select pg_temp.falla(format($$delete from comisiones where pedido_id = '%s'$$, :'pv2'), 'una comisión no se puede borrar');
 
 -- ---------- 6.5 Cambio de tasa: solo pedidos nuevos ----------

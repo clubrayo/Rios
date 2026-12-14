@@ -166,7 +166,7 @@ select pg_temp.esperar((select estado_pago from pedidos where id = 'd0000000-000
 
 -- Auditoría inmutable
 insert into auditoria (actor, accion, entidad) values ('sistema', 'prueba', 'test');
-select pg_temp.falla($$delete from auditoria$$, 'la auditoría no se puede borrar');
+select pg_temp.falla($$delete from auditoria where true$$, 'la auditoría no se puede borrar');
 
 -- =====================================================================
 -- 2. Aislamiento entre clientes (como cliente A, rol authenticated)
@@ -239,5 +239,6 @@ select pg_temp.esperar((select count(*) from historial_precios hp join productos
 \ir verificacion_ventas.sql
 \ir verificacion_cambio_fecha.sql
 \ir verificacion_empresa.sql
+\ir verificacion_atribucion.sql
 
 \echo '=== TODAS LAS VERIFICACIONES DE BASE DE DATOS PASARON ==='

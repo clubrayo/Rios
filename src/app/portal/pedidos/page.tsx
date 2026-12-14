@@ -34,7 +34,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   ];
   return (
     <>
-      <Titulo accion={<Link href="/domicilio" className="boton boton-secundario" target="_blank">Ver formulario público</Link>}>Pedidos a domicilio</Titulo>
+      <Titulo accion={<span className="flex flex-wrap gap-2"><Link href="/portal/pedidos/nuevo" className="boton boton-primario">Nuevo pedido</Link><Link href="/domicilio" className="boton boton-secundario" target="_blank">Ver formulario público</Link></span>}>Pedidos a domicilio</Titulo>
       <ul className="mb-6 grid gap-3 sm:grid-cols-3">
         {rapidos.map((r) => (
           <li key={r.texto}>

@@ -68,7 +68,7 @@ docs/                   arquitectura, dependencias, pendientes
 | ✅ Precios reales (26-10-2026) | Empresas: recarga 20 L $2.500 + IVA, 10 L $1.600 + IVA. Domicilio (IVA incluido): 20 L $2.500, 10 L $1.600; envase nuevo $2.600 / $2.100. Mínimos: 10 bidones empresas, 4 a domicilio |
 | ✅ Funciona y está probado (Supabase local) | Pedidos a domicilio sin cuenta, comprobantes privados en revisión, confirmación telefónica, calendario configurable, planificación idempotente con registro, manifiesto en PDF, portal del repartidor con cierres sin duplicados |
 | ✅ Horarios reales | Atención y reparto L-V 08:30-17:30, sin sábados, domingos ni feriados (03-11-2026); feriados de Chile 2026-2027 |
-| ✅ Funciona y está probado (Supabase local) | Vendedores con portal propio (`/ventas`), pedidos atribuidos desde la sesión, comisión del 20 % sobre el total sin IVA (estimada / ganada / anulada con historial), tablero por período y vista de Mauricio (docs/VENTAS.md) |
+| ✅ Funciona y está probado (Supabase local) | Vendedores con portal propio (`/ventas`), pedidos atribuidos desde la sesión, comisión del 20 % sobre el total sin IVA (estimada / ganada / anulada con historial), tablero por período y vista de Mauricio (docs/VENTAS.md). Mauricio ingresa pedidos como venta propia o atribuidos a un vendedor activo (Etapa 5.3) |
 | ⚠️ Datos de demostración | Precios de dispensadores |
 | ⚠️ Orden de paradas | Aproximado (línea recta) o manual, rotulado como tal; por calles solo con OpenRouteService configurado |
 | ✅ Funciona y está probado (Supabase local) | Registro e ingreso, portal exclusivo del propietario, directorio con búsqueda por RUT, contactos sin cuenta, cotizaciones con folio, PDF, revisiones, historial |

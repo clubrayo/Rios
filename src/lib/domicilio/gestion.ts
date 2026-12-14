@@ -103,6 +103,7 @@ export interface DetallePedido {
     confirmado_en: string | null;
     nota_confirmacion: string | null;
     cotizacion_id: string | null;
+    ingresado_por: string | null;
     condiciones: Record<string, unknown> | null;
     entregado_en: string | null;
     recibido_por: string | null;
