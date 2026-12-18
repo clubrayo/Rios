@@ -6,7 +6,7 @@ Sitio comercial, portal de clientes, panel administrativo y agente de cotizacion
 **Estado: Etapa 4.** Sitio público con cotizador referencial, **pedidos a domicilio sin cuenta** (`/domicilio`),
 cuentas de clientes, **portal privado de Mauricio** (clientes, cotizaciones formales en PDF, pedidos, comprobantes,
 planificación de reparto, manifiestos, calendario y flota) y **portal del repartidor** (`/reparto`, para celular).
-Requiere Supabase (ver `docs/PORTAL.md`, `docs/OPERACION.md` y `docs/VENTAS.md`).
+Requiere Supabase (ver `docs/PORTAL.md`, `docs/OPERACION.md`, `docs/VENTAS.md` y `docs/PRODUCTOS.md`).
 El asistente con IA y la facturación electrónica **aún no están operativos**. Ver `docs/PENDIENTES.md`.
 
 ## Puesta en marcha
@@ -69,6 +69,7 @@ docs/                   arquitectura, dependencias, pendientes
 | ✅ Funciona y está probado (Supabase local) | Pedidos a domicilio sin cuenta, comprobantes privados en revisión, confirmación telefónica, calendario configurable, planificación idempotente con registro, manifiesto en PDF, portal del repartidor con cierres sin duplicados |
 | ✅ Horarios reales | Atención y reparto L-V 08:30-17:30, sin sábados, domingos ni feriados (03-11-2026); feriados de Chile 2026-2027 |
 | ✅ Funciona y está probado (Supabase local) | Vendedores con portal propio (`/ventas`), pedidos atribuidos desde la sesión, comisión del 20 % sobre el total sin IVA (estimada / ganada / anulada con historial), tablero por período y vista de Mauricio (docs/VENTAS.md). Mauricio ingresa pedidos como venta propia o atribuidos a un vendedor activo (Etapa 5.3) |
+| ✅ Funciona y está probado (Supabase local) | Portal › Productos: catálogo con categorías, canales (empresas / domicilio), precios neto y con IVA, envases, carga, stock manual, historial de precios y auditoría; los cambios no alteran pedidos, cotizaciones ni comisiones (Etapa 5.4, docs/PRODUCTOS.md) |
 | ⚠️ Datos de demostración | Precios de dispensadores |
 | ⚠️ Orden de paradas | Aproximado (línea recta) o manual, rotulado como tal; por calles solo con OpenRouteService configurado |
 | ✅ Funciona y está probado (Supabase local) | Registro e ingreso, portal exclusivo del propietario, directorio con búsqueda por RUT, contactos sin cuenta, cotizaciones con folio, PDF, revisiones, historial |

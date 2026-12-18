@@ -87,6 +87,10 @@ const p = (
   activo: true,
   controlaStock: false,
   stockDisponible: 0,
+  ventaEmpresas: true,
+  cuentaMinimo: categoria === "bidon",
+  categoriaNombre: categoria === "bidon" ? "Bidones" : categoria === "dispensador" ? "Dispensadores" : "Accesorios",
+  presentacion: sku === "BID-20" ? "20 L" : sku === "BID-10" ? "10 L" : null,
   descripcion,
   usoSugerido,
 });

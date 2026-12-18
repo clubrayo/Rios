@@ -53,6 +53,8 @@ export const esquemaPedidoDomicilio = z
     aceptaContacto: z.literal(true, { error: "Debes aceptar que te contactemos para confirmar" }),
     sitioWeb: z.string().max(200).optional(),
     abiertoMs: z.number().min(0).optional(),
+    /** Total que vio la persona (calculado por el servidor al armar el pedido). Si al confirmar el precio vigente es otro, se pide revisar. */
+    totalMostrado: z.number().int().min(0).max(1_000_000_000).optional(),
   })
   .superRefine((v, ctx) => {
     if (!v.mismoReceptor) {
@@ -91,6 +93,7 @@ export function aRpcPedido(p: PedidoDomicilioEntrada) {
     medioPago: p.medioPago,
     lineas: p.lineas,
     observaciones: p.observaciones ?? null,
+    ...(p.totalMostrado !== undefined ? { totalMostrado: p.totalMostrado } : {}),
   };
 }
 

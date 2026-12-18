@@ -192,7 +192,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 update pedidos set estado_pago = 'pagado' where true;
 select pg_temp.esperar((select estado_pago from pedidos) = 'pendiente', 'cliente A no puede marcar su pedido como pagado');
-update productos set precio_neto = 1 where true;
+select pg_temp.falla($$update productos set precio_neto = 1 where true$$, 'cliente A: la base rechaza modificar productos');
 reset role;
 select pg_temp.esperar((select min(precio_neto) from productos) > 1, 'cliente A no puede cambiar precios');
 set role authenticated;
@@ -222,17 +222,16 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
 select pg_temp.esperar((select count(*) from empresas) = 2, 'finanzas ve todas las empresas');
-update productos set precio_neto = 3000 where sku = 'BID-20';
+select pg_temp.falla($$update productos set precio_neto = 3000 where sku = 'BID-20'$$, 'finanzas: la base rechaza modificar productos');
 reset role;
 select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2500, 'finanzas no puede cambiar precios (solo admin)');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000ad', false);
-update productos set precio_neto = 2700 where sku = 'BID-20';
+-- Etapa 5.4: solo el propietario modifica el catálogo, y solo mediante funciones (ver verificacion_productos.sql).
+select pg_temp.falla($$update productos set precio_neto = 2700 where sku = 'BID-20'$$, 'el personal (aunque sea admin) ya no modifica precios directamente');
 reset role;
-select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2700, 'admin puede cambiar precios');
-select pg_temp.esperar((select count(*) from historial_precios hp join productos p on p.id = hp.producto_id
-  where p.sku = 'BID-20' and hp.cambiado_por = '00000000-0000-0000-0000-0000000000ad') = 1, 'el cambio de precio queda en el historial con su autor');
+select pg_temp.esperar((select precio_neto from productos where sku = 'BID-20') = 2500, 'el precio no cambió');
 
 \ir verificacion_portal.sql
 \ir verificacion_pedidos.sql
@@ -240,5 +239,6 @@ select pg_temp.esperar((select count(*) from historial_precios hp join productos
 \ir verificacion_cambio_fecha.sql
 \ir verificacion_empresa.sql
 \ir verificacion_atribucion.sql
+\ir verificacion_productos.sql
 
 \echo '=== TODAS LAS VERIFICACIONES DE BASE DE DATOS PASARON ==='

@@ -68,6 +68,8 @@ export interface SnapshotCotizacion {
     descuentoPorcentaje: number;
     descuentoNeto: number;
     totalLineaNeto: number;
+    /** Presentación al emitir (desde la etapa 5.4; las cotizaciones anteriores no la tienen). */
+    presentacion?: string | null;
   }[];
   totales: {
     subtotalNeto: number;

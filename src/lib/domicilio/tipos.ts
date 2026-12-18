@@ -20,7 +20,12 @@ export interface ProductoDomicilio {
   id: string; // sku en minúsculas
   sku: string;
   nombre: string;
-  categoria: "bidon" | "dispensador" | "accesorio";
+  /** Código de categoría ("bidon", "dispensador", "accesorio" o una creada en Portal › Productos). */
+  categoria: string;
+  /** Sus unidades cuentan para el mínimo de bidones. Ausente = solo "bidon". */
+  cuentaMinimo?: boolean;
+  /** Presentación o capacidad (p. ej. "20 L"). */
+  presentacion?: string | null;
   descripcion: string;
   /** Precio final a domicilio (IVA incluido). null = sin precio a domicilio (por confirmar). */
   precioFinal: number | null;

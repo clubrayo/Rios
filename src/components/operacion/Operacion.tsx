@@ -202,63 +202,6 @@ export function FechasCalendario({ sinEntrega, extra }: { sinEntrega: { fecha: s
   );
 }
 
-export interface ProductoOperacionVista {
-  sku: string;
-  nombre: string;
-  precioNeto: number | null;
-  esPrecioDemo: boolean;
-  activo: boolean;
-  ventaDomicilio: boolean;
-  retornable: boolean;
-  precioEnvaseNeto: number | null;
-  precioDomicilio: number | null;
-  precioEnvaseDomicilio: number | null;
-  unidadesCarga: number;
-}
-
-/** Edición de un producto: precios de empresas (neto + IVA) y de domicilio (finales), envases y carga. */
-export function FilaProducto({ p }: { p: ProductoOperacionVista }) {
-  const { ejecutar, ocupado, error, aviso, setAviso } = useAccion();
-  const [ret, setRet] = useState(p.retornable);
-  return (
-    <form className="border-b border-celeste-borde py-4" onSubmit={async (e) => {
-      e.preventDefault();
-      const f = new FormData(e.currentTarget);
-      const r = await ejecutar(`/api/portal/operacion/productos/${p.sku}`, {
-        precioNeto: opc(f, "precio"),
-        esPrecioDemo: f.get("demo") === "on",
-        activo: f.get("activo") === "on",
-        ventaDomicilio: f.get("domicilio") === "on",
-        retornable: ret,
-        precioEnvaseNeto: ret ? opc(f, "envase") : null,
-        precioDomicilio: opc(f, "precioDom"),
-        precioEnvaseDomicilio: ret ? opc(f, "envaseDom") : null,
-        unidadesCarga: num(f, "carga"),
-      }, "PUT");
-      if (r) setAviso("Guardado.");
-    }}>
-      <div className="flex flex-wrap items-baseline gap-2">
-        <p className="font-semibold">{p.nombre}</p><p className="text-xs text-marino-suave">{p.sku}</p>
-      </div>
-      <div className="mt-2 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,1fr))_repeat(4,auto)_auto]">
-        <label className="text-xs font-semibold">Empresas: precio neto (+ IVA)<input name="precio" type="number" min={0} defaultValue={p.precioNeto ?? ""} className="campo mt-1" /></label>
-        <label className="text-xs font-semibold">Empresas: envase nuevo neto<input name="envase" type="number" min={0} disabled={!ret} defaultValue={p.precioEnvaseNeto ?? ""} placeholder="No se vende" className="campo mt-1" /></label>
-        <label className="text-xs font-semibold">Domicilio: precio final (IVA incl.)<input name="precioDom" type="number" min={0} defaultValue={p.precioDomicilio ?? ""} placeholder="Sin precio" className="campo mt-1" /></label>
-        <label className="text-xs font-semibold">Domicilio: envase nuevo final<input name="envaseDom" type="number" min={0} disabled={!ret} defaultValue={p.precioEnvaseDomicilio ?? ""} placeholder="No se vende" className="campo mt-1" /></label>
-        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={ret} onChange={(e) => setRet(e.target.checked)} className="h-4 w-4 accent-agua" /> Envase retornable</label>
-        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="domicilio" defaultChecked={p.ventaDomicilio} className="h-4 w-4 accent-agua" /> Venta a domicilio</label>
-        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="activo" defaultChecked={p.activo} className="h-4 w-4 accent-agua" /> Activo</label>
-        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="demo" defaultChecked={p.esPrecioDemo} className="h-4 w-4 accent-agua" /> Precio empresas de demostración</label>
-        <label className="text-xs font-semibold">Carga (u.)<input name="carga" type="number" min={0.1} step="0.1" defaultValue={p.unidadesCarga} className="campo mt-1 w-20" /></label>
-      </div>
-      <div className="mt-2 flex items-center gap-3">
-        <button className="boton boton-secundario" disabled={ocupado}>Guardar</button>
-        <Mensajes error={error} aviso={aviso} />
-      </div>
-    </form>
-  );
-}
-
 export function FilaCobertura({ comuna, costo, activa }: { comuna: string; costo: number; activa: boolean }) {
   const { ejecutar, ocupado, error, aviso, setAviso } = useAccion();
   return (

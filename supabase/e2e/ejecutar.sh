@@ -18,3 +18,4 @@ curl -s -o /dev/null http://localhost:3000/ || { echo "La aplicaci√≥n no arranc√
 node supabase/e2e/permisos.mjs
 node supabase/e2e/pedidos.mjs
 node supabase/e2e/ventas.mjs
+node supabase/e2e/productos.mjs

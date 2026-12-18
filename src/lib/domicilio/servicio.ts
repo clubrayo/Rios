@@ -48,6 +48,8 @@ const PRODUCTOS_DEMO_DOMICILIO: ProductoDomicilio[] = PRODUCTOS_DEMO.map((p) => 
     sku: p.sku,
     nombre: p.nombre,
     categoria: p.categoria,
+    cuentaMinimo: p.cuentaMinimo,
+    presentacion: p.presentacion ?? null,
     descripcion: p.descripcion,
     // Precio final a domicilio; los dispensadores aún no tienen precio a domicilio.
     precioFinal: hogar?.precioFinal ?? null,
@@ -122,13 +124,15 @@ export function aConfigDomicilio(f: FilaConfigDom): ConfigDomicilio {
   };
 }
 
-export const COLUMNAS_PRODUCTO = "sku, nombre, categoria, descripcion, precio_neto, es_precio_demo, activo, retornable, precio_envase_neto, precio_domicilio, precio_envase_domicilio, unidades_carga, venta_domicilio, orden";
+export const COLUMNAS_PRODUCTO = "sku, nombre, categoria, descripcion, presentacion, precio_neto, es_precio_demo, activo, retornable, precio_envase_neto, precio_domicilio, precio_envase_domicilio, unidades_carga, venta_domicilio, orden, categorias_producto(cuenta_minimo_bidones)";
 
 export interface FilaProductoDom {
   sku: string;
   nombre: string;
-  categoria: ProductoDomicilio["categoria"];
+  categoria: string;
   descripcion: string | null;
+  presentacion?: string | null;
+  categorias_producto?: { cuenta_minimo_bidones: boolean } | { cuenta_minimo_bidones: boolean }[] | null;
   precio_neto: number | null;
   es_precio_demo: boolean;
   activo: boolean;
@@ -146,6 +150,8 @@ export function aProductoDomicilio(f: FilaProductoDom): ProductoDomicilio {
     sku: f.sku,
     nombre: f.nombre,
     categoria: f.categoria,
+    cuentaMinimo: (Array.isArray(f.categorias_producto) ? f.categorias_producto[0] : f.categorias_producto)?.cuenta_minimo_bidones ?? f.categoria === "bidon",
+    presentacion: f.presentacion ?? null,
     descripcion: f.descripcion ?? "",
     precioFinal: num(f.precio_domicilio),
     activo: f.activo,

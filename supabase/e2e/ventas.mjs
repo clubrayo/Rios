@@ -71,7 +71,8 @@ sql(`update configuracion set horario_reparto = '{"1":{"inicio":"08:30","fin":"1
 // Los pedidos de las pruebas anteriores no deben contar para el límite global de 60 cada 10 minutos.
 sql("update pedidos_domicilio set creado_en = creado_en - interval '20 minutes'");
 const D = sql("select primera_fecha_entrega()");
-const SABADO = sql("select d from generate_series(current_date + 1, current_date + 14, '1 day') d where extract(isodow from d) = 6 order by d limit 1").slice(0, 10);
+// Un sábado a 3 días o más: si fuera mañana, la anticipación mínima lo rechazaría antes que el calendario.
+const SABADO = sql("select d from generate_series(current_date + 3, current_date + 16, '1 day') d where extract(isodow from d) = 6 order by d limit 1").slice(0, 10);
 esperar(sql("select array_to_string(dias_entrega, ',') from configuracion") === "1,2,3,4,5" && sql(`select extract(isodow from date '${D}')::int between 1 and 5`) === "t",
   `días de reparto lunes a viernes; primera fecha ${D}`);
 

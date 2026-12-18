@@ -34,6 +34,7 @@ export function construirSnapshot(p: { emisor: Emisor; destinatario: Destinatari
       descuentoPorcentaje: l.descuentoPorcentaje,
       descuentoNeto: l.descuentoNeto,
       totalLineaNeto: l.totalLineaNeto,
+      ...(l.presentacion ? { presentacion: l.presentacion } : {}),
     })),
     totales: totalesDe(c),
     entrega: {

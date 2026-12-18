@@ -6,6 +6,7 @@ import { mensajeWhatsApp } from "@/lib/cotizador/whatsapp";
 import { clp, fechaLarga } from "@/lib/formato";
 import { enlaceWhatsApp } from "@/lib/enlaces";
 import type { ProductoPublico } from "./tipos";
+import { agruparPorCategoria } from "@/lib/datos/publico";
 import { useCotizacion } from "./useCotizacion";
 import { ResumenCotizacion } from "./ResumenCotizacion";
 import { ErroresCotizacion } from "./ErroresCotizacion";
@@ -91,8 +92,7 @@ export function Cotizador({ productos, comunas, whatsapp, inicial }: Props) {
   }
 
   const respuesta = estado.fase === "listo" ? estado.respuesta : null;
-  const bidones = productos.filter((p) => p.categoria === "bidon");
-  const dispensadores = productos.filter((p) => p.categoria !== "bidon");
+  const grupos = agruparPorCategoria(productos);
 
   const grupo = (titulo: string, lista: ProductoPublico[]) => (
     <fieldset>
@@ -117,8 +117,7 @@ export function Cotizador({ productos, comunas, whatsapp, inicial }: Props) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
       <form onSubmit={enviar} className="space-y-8" noValidate>
-        {grupo("Bidones", bidones)}
-        {grupo("Dispensadores", dispensadores)}
+        {grupos.map((g) => <div key={g.categoria}>{grupo(g.titulo, g.lista)}</div>)}
 
         <fieldset className="space-y-5">
           <legend className="font-display text-xl font-bold">Despacho</legend>

@@ -17,12 +17,13 @@ export function traducirError(e: PostgrestError | null | undefined): ErrorDatos 
   const estado =
     e.code === "42501" ? 403
     : e.code === "P0002" || e.code === "PGRST116" ? 404
+    : e.code === "RM409" ? 409 // cambió mientras se completaba (precio, disponibilidad o versión del producto)
     : e.code === "23505" ? 409
     : e.code === "23514" || e.code === "22023" || e.code === "22P02" ? 400
     : e.code === "P0001" ? 422
     : 500;
   const mensaje =
-    e.code === "23505" ? "Ya existe un registro con esos datos (por ejemplo, el mismo RUT)."
+    e.code === "23505" ? (e.message.startsWith("Ya existe") ? e.message : "Ya existe un registro con esos datos (por ejemplo, el mismo RUT).")
     : e.code === "23514" ? "Algún dato no es válido."
     : estado === 500 ? "Error al consultar la base de datos."
     : e.message;
@@ -40,6 +41,7 @@ function exigir<T>(r: { data: T | null; error: PostgrestError | null }): T {
 export const idProducto = (sku: string) => sku.toLowerCase();
 
 interface FilaProducto {
+  id?: string;
   sku: string;
   nombre: string;
   categoria: Producto["categoria"];
@@ -50,7 +52,12 @@ interface FilaProducto {
   controla_stock: boolean;
   stock_disponible: number;
   orden: number;
+  venta_empresas?: boolean;
+  presentacion?: string | null;
+  categorias_producto?: { nombre: string; cuenta_minimo_bidones: boolean } | { nombre: string; cuenta_minimo_bidones: boolean }[] | null;
 }
+
+const unaCategoria = (c: FilaProducto["categorias_producto"]) => (Array.isArray(c) ? c[0] : c) ?? null;
 
 export function aProducto(f: FilaProducto): Producto & { descripcion: string } {
   return {
@@ -64,6 +71,10 @@ export function aProducto(f: FilaProducto): Producto & { descripcion: string } {
     activo: f.activo,
     controlaStock: f.controla_stock,
     stockDisponible: f.stock_disponible,
+    ventaEmpresas: f.venta_empresas ?? true,
+    cuentaMinimo: unaCategoria(f.categorias_producto)?.cuenta_minimo_bidones ?? f.categoria === "bidon",
+    categoriaNombre: unaCategoria(f.categorias_producto)?.nombre ?? f.categoria,
+    presentacion: f.presentacion ?? null,
   };
 }
 
@@ -121,7 +132,7 @@ export async function leerConfiguracion(sb: SupabaseClient): Promise<FilaConfig>
 }
 
 export async function cargarCatalogo(sb: SupabaseClient, soloActivos = true) {
-  let q = sb.from("productos").select("sku,nombre,categoria,descripcion,precio_neto,es_precio_demo,activo,controla_stock,stock_disponible,orden").order("orden");
+  let q = sb.from("productos").select("sku,nombre,categoria,descripcion,precio_neto,es_precio_demo,activo,controla_stock,stock_disponible,orden,venta_empresas,presentacion,categorias_producto(nombre,cuenta_minimo_bidones)").order("orden");
   if (soloActivos) q = q.eq("activo", true);
   const [prod, cob, conf, fse] = await Promise.all([
     q.returns<FilaProducto[]>(),

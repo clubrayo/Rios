@@ -101,20 +101,6 @@ export const configuracionOperacion = z
 export const fechaCalendario = z.object({ tipo: z.enum(["sin_entrega", "extra"]), fecha, motivo: z.string().trim().min(2).max(200) });
 export const quitarFechaCalendario = z.object({ tipo: z.enum(["sin_entrega", "extra"]), fecha });
 
-export const productoOperacion = z
-  .object({
-    precioNeto: z.number().int().min(0).max(100_000_000).nullable(),
-    esPrecioDemo: z.boolean(),
-    activo: z.boolean(),
-    ventaDomicilio: z.boolean(),
-    retornable: z.boolean(),
-    precioEnvaseNeto: z.number().int().min(0).max(1_000_000).nullable(),
-    precioDomicilio: z.number().int().min(0).max(100_000_000).nullable(),
-    precioEnvaseDomicilio: z.number().int().min(0).max(1_000_000).nullable(),
-    unidadesCarga: z.number().positive().max(100),
-  })
-  .refine((v) => v.retornable || (v.precioEnvaseNeto === null && v.precioEnvaseDomicilio === null), { path: ["precioEnvaseNeto"], message: "Solo los productos retornables tienen precio de envase" });
-
 export const coberturaOperacion = z.object({ comuna: z.string().trim().min(2).max(60), costoDespachoNeto: z.number().int().min(0).max(1_000_000), activa: z.boolean() });
 
 export const vehiculo = z.object({

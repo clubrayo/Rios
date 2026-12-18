@@ -5,6 +5,9 @@ import { clp } from "@/lib/formato";
 import { CotizadorRapido } from "@/components/cotizador/CotizadorRapido";
 import { textoHorarioEntrega } from "@/lib/datos/horario-publico";
 
+// El catálogo se administra en Portal › Productos: se lee en cada visita para mostrar productos, canales y precios vigentes.
+export const dynamic = "force-dynamic";
+
 const PASOS = [
   { titulo: "Cotiza", texto: "Elige formatos, cantidad y comuna. Ves el total con IVA al instante." },
   { titulo: "Confirma", texto: "Envíanos el pedido con al menos 24 horas de anticipación." },

@@ -3,7 +3,11 @@ import Link from "next/link";
 import { obtenerFuente } from "@/lib/datos/fuente";
 import { clp } from "@/lib/formato";
 import type { ProductoCatalogo } from "@/lib/datos/tipos";
-import { categoriasConPrecioDemo } from "@/lib/datos/publico";
+import { agruparPorCategoria, categoriasConPrecioDemo } from "@/lib/datos/publico";
+import { disponibleEmpresas } from "@/lib/pricing/types";
+
+// El catálogo se administra en Portal › Productos: se lee en cada visita para mostrar productos, canales y precios vigentes.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Catálogo", description: "Bidones de 20 y 10 litros y dispensadores para empresas." };
 
@@ -25,12 +29,9 @@ function Producto({ p }: { p: ProductoCatalogo }) {
 }
 
 export default async function Catalogo() {
-  const productos = (await obtenerFuente().productos()).filter((p) => p.activo);
+  const productos = (await obtenerFuente().productos()).filter(disponibleEmpresas);
   const pendientes = categoriasConPrecioDemo(productos);
-  const grupos = [
-    { titulo: "Bidones", lista: productos.filter((p) => p.categoria === "bidon") },
-    { titulo: "Dispensadores", lista: productos.filter((p) => p.categoria !== "bidon") },
-  ];
+  const grupos = agruparPorCategoria(productos);
   return (
     <div className="contenedor py-12">
       <h1 className="text-4xl font-bold sm:text-5xl">Catálogo</h1>

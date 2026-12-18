@@ -13,6 +13,8 @@ export interface ProductoEditor {
   precioNeto: number | null;
   esPrecioDemo: boolean;
   activo: boolean;
+  /** Publicado para empresas. Solo estos se pueden agregar a una cotización. */
+  ventaEmpresas?: boolean;
 }
 
 interface Props {
@@ -52,31 +54,40 @@ export function EditorBorrador({ id, inicial, productos, comunas, calculoInicial
   const cambiarLinea = (i: number, parcial: Partial<Borrador["lineas"][number]>) =>
     cambiar({ lineas: b.lineas.map((l, j) => (j === i ? { ...l, ...parcial } : l)) });
 
-  async function guardar(): Promise<boolean> {
+  async function guardar(): Promise<ResultadoCalculo | null> {
     setGuardando(true);
     setError(null);
     const r = await enviarJson<{ calculo: ResultadoCalculo; faltantes: DatosFaltantes }>(`/api/portal/cotizaciones/${id}`, "PUT", { borrador: b });
     setGuardando(false);
     if (!r.datos.ok) {
       setError(r.datos.error ?? "No se pudo guardar.");
-      return false;
+      return null;
     }
     setCalculo(r.datos.calculo);
     setFaltantes(r.datos.faltantes);
     setSucio(false);
-    return true;
+    return r.datos.calculo;
   }
 
   async function emitir() {
-    if (sucio && !(await guardar())) return;
+    const vigente = sucio ? await guardar() : calculo;
+    if (!vigente) return;
+    // Total que Mauricio está viendo: si al emitir el catálogo ya es otro, el servidor pide revisar.
+    const totalVisto = vigente.ok && "cotizacion" in vigente ? vigente.cotizacion.total : undefined;
     setEmitiendo(true);
-    const r = await enviarJson<{ folio: string }>(`/api/portal/cotizaciones/${id}/emitir`, "POST", { confirmar: true });
+    const r = await enviarJson<{ folio: string }>(`/api/portal/cotizaciones/${id}/emitir`, "POST", { confirmar: true, ...(totalVisto !== undefined ? { totalVisto } : {}) });
     setEmitiendo(false);
-    if (!r.datos.ok) return setError(r.datos.error ?? "No se pudo emitir.");
+    if (!r.datos.ok) {
+      if (r.estado === 409) {
+        await guardar(); // recalcula con el catálogo vigente para mostrar los nuevos valores
+        setConfirmarEmision(false);
+      }
+      return setError(r.datos.error ?? "No se pudo emitir.");
+    }
     window.location.reload();
   }
 
-  const disponibles = productos.filter((p) => p.activo && !b.lineas.some((l) => l.productoId === p.id));
+  const disponibles = productos.filter((p) => p.activo && p.ventaEmpresas !== false && !b.lineas.some((l) => l.productoId === p.id));
   const c = calculo.ok && "cotizacion" in calculo ? calculo.cotizacion : null;
   const usaDemo = b.lineas.some((l) => l.precioUnitarioNeto === null && porId.get(l.productoId)?.esPrecioDemo);
   const bloqueos = [...faltantes.paraEmitir, ...(usaDemo ? ["Reemplaza los precios de demostración por el precio acordado"] : [])];

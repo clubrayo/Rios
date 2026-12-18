@@ -83,7 +83,7 @@ export function calcularPedido(lineasEntrada: unknown, comuna: string | null | u
     subtotal += total;
     envases += totalEnv;
     unidades += l.cantidad;
-    if (p.categoria === "bidon") bidones += l.cantidad;
+    if (p.cuentaMinimo ?? p.categoria === "bidon") bidones += l.cantidad;
     carga += l.cantidad * p.unidadesCarga;
     lineas.push({
       productoId: p.sku.toLowerCase(),

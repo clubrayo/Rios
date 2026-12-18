@@ -5,6 +5,8 @@ export interface ProductoPublico {
   id: string;
   nombre: string;
   categoria: CategoriaProducto;
+  /** Nombre visible de la categoría, para agrupar. */
+  categoriaNombre?: string;
   precioNeto: number | null;
   esPrecioDemo: boolean;
   usoSugerido: string;

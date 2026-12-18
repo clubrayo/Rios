@@ -12,6 +12,7 @@
 import { normalizarComuna } from "../chile/comunas";
 import { aLocal, diaSemanaDe, esFechaValida, sumarDias } from "../chile/fecha";
 import { minutosDe, ventanaDeFecha } from "../chile/horario-semana";
+import { cuentaParaMinimo, disponibleEmpresas } from "./types";
 import type {
   ContextoCotizacion,
   Cotizacion,
@@ -123,7 +124,7 @@ export function cotizar(solicitud: SolicitudCotizacion, ctx: ContextoCotizacion)
   for (const { productoId, cantidad } of solicitudAgrupada.lineas) {
     const p = productos.get(productoId);
     if (!p) { errores.push(err("PRODUCTO_NO_EXISTE", "Producto no encontrado en el catálogo.", { productoId })); continue; }
-    if (!p.activo) { errores.push(err("PRODUCTO_INACTIVO", `${p.nombre} no está disponible para la venta.`, { productoId })); continue; }
+    if (!disponibleEmpresas(p)) { errores.push(err("PRODUCTO_INACTIVO", `${p.nombre} no está disponible para la venta.`, { productoId })); continue; }
     if (p.precioNeto === null) { errores.push(err("PRECIO_NO_CONFIGURADO", `${p.nombre} aún no tiene precio configurado.`, { productoId })); continue; }
     if (p.esPrecioDemo && !reglas.permitirPreciosDemo) {
       errores.push(err("PRECIO_DEMO_NO_PERMITIDO", `El precio de ${p.nombre} es de demostración y no puede usarse en cotizaciones reales.`, { productoId }));
@@ -154,6 +155,7 @@ export function cotizar(solicitud: SolicitudCotizacion, ctx: ContextoCotizacion)
       totalLineaNeto: subtotal - descuento,
       tramoDescuentoId: tramo?.id ?? null,
       esPrecioDemo: p.esPrecioDemo,
+      ...(p.presentacion ? { presentacion: p.presentacion } : {}),
     });
   }
 
@@ -179,7 +181,7 @@ export function cotizar(solicitud: SolicitudCotizacion, ctx: ContextoCotizacion)
   const descuentoNeto = lineas.reduce((a, l) => a + l.descuentoNeto, 0);
   const netoProductos = subtotalNeto - descuentoNeto;
   // El mínimo se cuenta en bidones de cualquier formato; los dispensadores no suman ni lo exigen solos.
-  const bidones = lineas.reduce((a, l) => a + (productos.get(l.productoId)?.categoria === "bidon" ? l.cantidad : 0), 0);
+  const bidones = lineas.reduce((a, l) => { const p = productos.get(l.productoId); return a + (p && cuentaParaMinimo(p) ? l.cantidad : 0); }, 0);
 
   if (netoProductos < reglas.pedidoMinimoNeto) {
     errores.push(err("BAJO_PEDIDO_MINIMO", `El pedido mínimo es ${formatoClp(reglas.pedidoMinimoNeto)} neto.`, { minimo: reglas.pedidoMinimoNeto, actual: netoProductos }));

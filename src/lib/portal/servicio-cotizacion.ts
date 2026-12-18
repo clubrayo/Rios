@@ -6,6 +6,7 @@ import { datosFaltantes, type DatosFaltantes } from "../cotizacion-formal/faltan
 import { construirSnapshot } from "../cotizacion-formal/snapshot";
 import type { SnapshotCotizacion } from "../cotizacion-formal/tipos";
 import { generarPdfCotizacion } from "../pdf/cotizacion";
+import { clp } from "../formato";
 import { LOGO_PDF_JPG_BASE64 } from "../pdf/logo";
 import {
   ErrorDatos,
@@ -49,7 +50,7 @@ export async function estadoBorrador(sb: SupabaseClient, cot: FilaCotizacion, ah
 }
 
 /** Emite: recalcula sin precios de demostración, arma la copia inmutable y la guarda con folio. */
-export async function emitir(sb: SupabaseClient, id: string, ahora = new Date()): Promise<FilaCotizacion> {
+export async function emitir(sb: SupabaseClient, id: string, ahora = new Date(), totalVisto?: number): Promise<FilaCotizacion> {
   const cot = await obtenerCotizacion(sb, id);
   if (cot.estado !== "borrador") throw new ErrorDatos(409, "Esta cotización ya fue emitida.");
   const [dest, emisor, { calculo }] = await Promise.all([
@@ -62,6 +63,10 @@ export async function emitir(sb: SupabaseClient, id: string, ahora = new Date())
   if (!calculo.ok) {
     const msg = "errores" in calculo ? calculo.errores.map((e) => e.mensaje).join(" ") : calculo.faltantes.join(" ");
     throw new ErrorDatos(422, msg);
+  }
+  // Si un precio o la disponibilidad cambió desde que Mauricio vio la cotización, se pide revisar antes de emitir.
+  if (totalVisto !== undefined && totalVisto !== calculo.cotizacion.total) {
+    throw new ErrorDatos(409, `Los precios del catálogo cambiaron: el total ahora es ${clp(calculo.cotizacion.total)} (antes ${clp(totalVisto)}). Revisa la cotización y vuelve a emitir.`);
   }
   const snapshot = construirSnapshot({ emisor, destinatario: dest, borrador: cot.borrador, calculo: calculo.cotizacion });
   const fila = await rpc<FilaCotizacion>(sb, "emitir_cotizacion", {

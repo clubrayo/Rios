@@ -6,7 +6,8 @@
 
 export type Frecuencia = "puntual" | "semanal" | "quincenal" | "mensual";
 
-export type CategoriaProducto = "bidon" | "dispensador" | "accesorio";
+/** Código de categoría: "bidon", "dispensador", "accesorio" o una creada por el propietario (Portal › Productos). */
+export type CategoriaProducto = string;
 
 export interface Producto {
   id: string;
@@ -21,7 +22,21 @@ export interface Producto {
   /** Si es false, el producto se considera siempre disponible. */
   controlaStock: boolean;
   stockDisponible: number;
+  /** Publicado para empresas (cotizador y cotizaciones). Ausente = sí (datos anteriores a la etapa 5.4). */
+  ventaEmpresas?: boolean;
+  /** Sus unidades cuentan para el pedido mínimo de bidones. Ausente = solo la categoría "bidon". */
+  cuentaMinimo?: boolean;
+  /** Nombre visible de la categoría (p. ej. "Dispensadores"). */
+  categoriaNombre?: string;
+  /** Presentación o capacidad (p. ej. "20 L"). */
+  presentacion?: string | null;
 }
+
+/** ¿Suma para el mínimo de bidones? Por defecto, solo la categoría "bidon". */
+export const cuentaParaMinimo = (p: Pick<Producto, "categoria" | "cuentaMinimo">): boolean => p.cuentaMinimo ?? p.categoria === "bidon";
+
+/** ¿Se puede ofrecer a empresas? Habilitado y publicado en el canal empresas. */
+export const disponibleEmpresas = (p: Pick<Producto, "activo" | "ventaEmpresas">): boolean => p.activo && p.ventaEmpresas !== false;
 
 export interface TramoDescuento {
   id: string;
@@ -109,6 +124,8 @@ export interface LineaCotizada {
   totalLineaNeto: number;
   tramoDescuentoId: string | null;
   esPrecioDemo: boolean;
+  /** Presentación del producto al momento de cotizar (copia). */
+  presentacion?: string | null;
 }
 
 export interface Cotizacion {

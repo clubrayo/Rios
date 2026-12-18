@@ -70,7 +70,7 @@ export default async function Cotizacion({ params }: { params: Promise<{ id: str
       <EditorBorrador
         id={cot.id}
         inicial={cot.borrador}
-        productos={cat.productos.map((p) => ({ id: p.id, nombre: p.nombre, precioNeto: p.precioNeto, esPrecioDemo: p.esPrecioDemo, activo: p.activo }))}
+        productos={cat.productos.map((p) => ({ id: p.id, nombre: p.presentacion && !p.nombre.includes(p.presentacion) ? `${p.nombre} (${p.presentacion})` : p.nombre, precioNeto: p.precioNeto, esPrecioDemo: p.esPrecioDemo, activo: p.activo, ventaEmpresas: p.ventaEmpresas }))}
         comunas={cat.coberturas.filter((c) => c.activa).map((c) => c.comuna).sort((x, y) => x.localeCompare(y, "es"))}
         calculoInicial={calculo}
         faltantesIniciales={faltantes}

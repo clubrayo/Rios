@@ -24,6 +24,8 @@
 | Geocodificación automática | ⚙️ Mismo adaptador; sin clave: ubicación del cliente o coordenadas pegadas desde Google Maps |
 | Interfaz para operadores (no propietario) | ❌ Los permisos existen en la base (`otorgar_permiso`), pero el portal es solo de Mauricio |
 | Notificaciones al cliente (WhatsApp/correo al confirmar) | ❌ No implementadas: Mauricio confirma por teléfono |
+| Administración de productos y precios (Etapa 5.4) | ✅ Implementado y probado (18-12-2026, docs/PRODUCTOS.md). Requiere aplicar la migración `20261218000001` |
+| Descuento automático de stock | ❌ No implementado por decisión del 18-12-2026: el stock se ajusta a mano y el sistema solo impide vender por sobre lo disponible |
 | Pedidos de Mauricio con "Venta atribuida a" (Etapa 5.3) | ✅ Implementado y probado (14-12-2026, docs/VENTAS.md). Requiere aplicar la migración `20261214000001` |
 | Pedidos de empresa desde cotizaciones aceptadas | ✅ Implementado y probado (11-12-2026, docs/OPERACION.md). Requiere aplicar la migración `20261211000002` |
 | Cambio de fecha a hoy desde el portal | ✅ Implementado y probado (11-12-2026). Requiere aplicar la migración `20261211000001` |
@@ -37,9 +39,9 @@ Recibidos el 26-10-2026 y ya cargados (semilla + migración `20261026000002_dato
 
 | Dato | En el sistema | Dónde se cambia |
 |---|---|---|
-| Recarga 20 L | ✅ Empresas $2.500 + IVA · domicilio $2.500 (IVA incluido) | Portal › Operación › Productos |
-| Recarga 10 L | ✅ Empresas $1.600 + IVA · domicilio $1.600 (IVA incluido) | Portal › Operación › Productos |
-| Envase | ✅ Retornable: recambio obligatorio o compra del envase nuevo; sin garantía. Envase nuevo 20 L: domicilio $2.600 (recarga + envase = $5.100), empresas $2.500 + IVA. 10 L: domicilio $2.100 (= $3.700), empresas $2.100 + IVA | Portal › Operación › Productos |
+| Recarga 20 L | ✅ Empresas $2.500 + IVA · domicilio $2.500 (IVA incluido) | Portal › Productos |
+| Recarga 10 L | ✅ Empresas $1.600 + IVA · domicilio $1.600 (IVA incluido) | Portal › Productos |
+| Envase | ✅ Retornable: recambio obligatorio o compra del envase nuevo; sin garantía. Envase nuevo 20 L: domicilio $2.600 (recarga + envase = $5.100), empresas $2.500 + IVA. 10 L: domicilio $2.100 (= $3.700), empresas $2.100 + IVA | Portal › Productos |
 | Pedido mínimo | ✅ 4 bidones a domicilio y 10 para empresas, de cualquier formato (los dispensadores no cuentan) | Portal › Operación |
 | Despacho con pago pendiente (efectivo al entregar) | ✅ Sí, a domicilio | Portal › Operación |
 | Días y horario de reparto | ✅ L-V 08:30-17:30; sin sábados, domingos ni feriados (03-11-2026) | Portal › Operación |
@@ -59,10 +61,10 @@ Todavía pendientes:
 
 | Dato | Estado actual | Dónde se cambia |
 |---|---|---|
-| Precios de dispensadores | **DEMO** (marcados `es_precio_demo`); sin precio a domicilio | Portal › Operación › Productos |
+| Precios de dispensadores | **DEMO** (marcados `es_precio_demo`); sin precio a domicilio | Portal › Productos |
 | ¿Dispensadores en venta, arriendo o comodato? | Solo venta | Por definir |
 | ¿Un pedido de empresa solo con dispensadores exige el mínimo de 10 bidones? | Hoy no lo exige | Por definir |
-| Espacio de carga del bidón de 10 L en el vehículo | Cuenta como 1 (igual que uno de 20 L) | Portal › Operación › Productos (campo “Carga”) |
+| Espacio de carga del bidón de 10 L en el vehículo | Cuenta como 1 (igual que uno de 20 L) | Portal › Productos (campo “Carga”) |
 | Envases en cotizaciones de empresas | El precio está cargado, pero la cotización formal aún no incluye la compra de envases | Desarrollo pendiente |
 | Redacción exacta de la dirección ("Burras") | "Manantiales 6083, Quinta Normal, Santiago" | Portal › Configuración |
 | Descuentos por volumen | Sin descuentos | Por definir |

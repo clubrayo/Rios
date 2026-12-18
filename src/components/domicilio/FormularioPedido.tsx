@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { CalculoPedido, DatosPaginaDomicilio, MedioPago, ResultadoCalculo } from "@/lib/domicilio/tipos";
 import { ETIQUETA_MEDIO } from "@/lib/domicilio/tipos";
 import { avisoFueraDeHorario, estadoAtencion, siguientePaso } from "@/lib/domicilio/horario";
@@ -84,6 +85,9 @@ export function FormularioPedido({ d, modo = "publico", vendedores = [] }: {
   const [envases, setEnvases] = useState<Record<string, number>>({});
   const [comuna, setComuna] = useState("");
   const [cot, setCot] = useState<ResultadoCalculo | null>(null);
+  /** Se incrementa para volver a pedir el total al servidor (p. ej. si cambió un precio). */
+  const [versionCalculo, setVersionCalculo] = useState(0);
+  const router = useRouter();
   const [calculando, setCalculando] = useState(false);
   const [errores, setErrores] = useState<Errores>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
@@ -140,7 +144,7 @@ export function FormularioPedido({ d, modo = "publico", vendedores = [] }: {
       vigente = false;
       clearTimeout(t);
     };
-  }, [lineas, comuna]);
+  }, [lineas, comuna, versionCalculo]);
 
   useEffect(() => {
     if (envio.tipo === "listo") confirmacionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -197,6 +201,11 @@ export function FormularioPedido({ d, modo = "publico", vendedores = [] }: {
       formRef.current?.querySelector<HTMLElement>(`[name="${primero}"], #${primero}`)?.focus();
       return;
     }
+    if (calculando) {
+      // El total en pantalla aún no corresponde al pedido actual: se confirma solo sobre un total vigente.
+      setErrorGeneral("Estamos actualizando el total. Revísalo y vuelve a confirmar.");
+      return;
+    }
     if (cot && !cot.ok) {
       setErrorGeneral(cot.errores.join(" "));
       return;
@@ -224,6 +233,8 @@ export function FormularioPedido({ d, modo = "publico", vendedores = [] }: {
       aceptaContacto: true,
       sitioWeb: f.get("sitioWeb") || undefined,
       abiertoMs: Date.now() - abierto.current,
+      // El total que la persona vio; si el precio vigente es otro, el servidor pide revisar en vez de cobrar otro monto.
+      ...(cot && cot.ok ? { totalMostrado: cot.total } : {}),
       ...(propietario ? { ventaAtribuidaA: atribucion } : {}),
     };
     const r = await enviarJson<{ numero: string; token?: string; repetido: boolean; total: number; fechaProgramada: string; medioPago: MedioPago; errores?: { campo: string; mensaje: string }[] }>(vendedor ? "/api/ventas/pedidos" : propietario ? "/api/portal/pedidos" : "/api/domicilio/pedidos", "POST", cuerpo);
@@ -234,6 +245,9 @@ export function FormularioPedido({ d, modo = "publico", vendedores = [] }: {
     }
     if (!r.datos.ok) {
       setEnvio({ tipo: "editando" });
+      // Si cambió un precio o la disponibilidad, se recargan el catálogo y el total para revisarlos antes de reenviar.
+      router.refresh();
+      setVersionCalculo((v) => v + 1);
       const porCampo: Errores = {};
       for (const x of r.datos.errores ?? []) porCampo[x.campo] = x.mensaje;
       setErrores(porCampo);
